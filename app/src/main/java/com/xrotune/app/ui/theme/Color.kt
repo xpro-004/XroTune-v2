@@ -1,32 +1,96 @@
 package com.xrotune.app.ui.theme
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
-// iOS-Inspired Borderless Obsidian Studio Palette
-val ObsidianBg = Color(0xFF07060D)
-val CharcoalSurface = Color(0xFF13111E)
-val PlumSlateSurface = Color(0xFF1C192C)
-val TintedSurface = Color(0xFF161423)
-val TintedSurfaceHigh = Color(0xFF221E34)
-val PlumBorder = Color(0xFF332C4D) // Kept for M3 outline slot fallback; never stroked in UI
+/**
+ * Encore-style palette: one near-black stack, one green accent, flat fills.
+ * Both palettes are read through [Encore.colors] so the UI follows the system
+ * light/dark setting instead of being pinned to the dark values.
+ */
+@Immutable
+data class EncoreColors(
+    val base: Color,
+    val tinted: Color,
+    val elevated: Color,
+    val contrasting: Color,
+    val card: Color,
+    val placeholder: Color,
+    val green: Color,
+    val greenPressed: Color,
+    val greenBright: Color,
+    val greenDeep: Color,
+    val onGreen: Color,
+    val textPrimary: Color,
+    val textSubdued: Color,
+    val divider: Color,
+    val scrim: Color,
+    val error: Color,
+    val warning: Color,
+    val isDark: Boolean
+)
 
-val GlassOverlayDark = Color(0xEB151322)
-val GlassHighlightTop = Color(0x00FFFFFF)
-val GlassHighlightBottom = Color(0x00A855F7)
+val EncoreDark = EncoreColors(
+    base = Color(0xFF121212),
+    tinted = Color(0xFF1F1F1F),
+    elevated = Color(0xFF242424),
+    contrasting = Color(0xFF2A2A2A),
+    card = Color(0xFF2F2F2F),
+    placeholder = Color(0xFF444444),
+    green = Color(0xFF00FA7D),
+    greenPressed = Color(0xFF00D96C),
+    greenBright = Color(0xFF3BE477),
+    greenDeep = Color(0xFF159542),
+    onGreen = Color(0xFF000000),
+    textPrimary = Color(0xFFFFFFFF),
+    textSubdued = Color(0xFFA7A7A7),
+    divider = Color(0xFF2A2A2A),
+    scrim = Color(0xCC000000),
+    error = Color(0xFFE91429),
+    warning = Color(0xFFFFA42B),
+    isDark = true
+)
 
-val ElectricViolet = Color(0xFFA855F7)
-val VioletGlow = Color(0xFFC084FC)
-val CoralPulse = Color(0xFFFF4D6D)
-val AmberGold = Color(0xFFFFB703)
-val MintSignal = Color(0xFF10B981)
-val ErrorCrimson = Color(0xFFEF4444)
+val EncoreAmoled = EncoreDark.copy(
+    base = Color(0xFF000000),
+    tinted = Color(0xFF070707),
+    elevated = Color(0xFF0E0E0E),
+    contrasting = Color(0xFF151515),
+    card = Color(0xFF1B1B1B),
+    placeholder = Color(0xFF2E2E2E),
+    divider = Color(0xFF171717),
+    scrim = Color(0xE6000000)
+)
 
-val TextPrimaryDark = Color(0xFFF8FAFC)
-val TextSecondaryDark = Color(0xFFA7A3BA)
+val EncoreLight = EncoreColors(
+    base = Color(0xFFFFFFFF),
+    tinted = Color(0xFFF5F5F5),
+    elevated = Color(0xFFEBEBEB),
+    contrasting = Color(0xFFE0E0E0),
+    card = Color(0xFFEFEFEF),
+    placeholder = Color(0xFFC7C7C7),
+    green = Color(0xFF00C766),
+    greenPressed = Color(0xFF00A957),
+    greenBright = Color(0xFF00E070),
+    greenDeep = Color(0xFF0A7F45),
+    onGreen = Color(0xFF000000),
+    textPrimary = Color(0xFF121212),
+    textSubdued = Color(0xFF5E5E5E),
+    divider = Color(0xFFE0E0E0),
+    scrim = Color(0x66000000),
+    error = Color(0xFFD3121F),
+    warning = Color(0xFFC77700),
+    isDark = false
+)
 
-// Crisp Daylight Studio Palette
-val LightBg = Color(0xFFF8F7FC)
-val LightSurface = Color(0xFFFFFFFF)
-val LightSurfaceVariant = Color(0xFFEEEAF8)
-val TextPrimaryLight = Color(0xFF141024)
-val TextSecondaryLight = Color(0xFF5B5570)
+val LocalEncore = staticCompositionLocalOf { EncoreDark }
+
+object Encore {
+    val colors: EncoreColors
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalEncore.current
+}

@@ -5,19 +5,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.LibraryMusic
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.PlaylistAdd
-import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -33,12 +20,12 @@ import coil.compose.AsyncImage
 import com.xrotune.app.data.local.PlaylistSummary
 import com.xrotune.app.data.model.FormatItem
 import com.xrotune.app.data.model.SearchResultItem
-import com.xrotune.app.ui.theme.TintedSurface
-import com.xrotune.app.ui.theme.TintedSurfaceHigh
 import com.xrotune.app.ui.util.formatBitrate
 import com.xrotune.app.ui.util.formatByteSize
 import com.xrotune.app.ui.util.formatDurationSeconds
 import com.xrotune.app.ui.viewmodel.MusicViewModel
+import com.xrotune.app.ui.theme.Encore
+import com.xrotune.app.ui.components.XroIcons
 
 @Composable
 fun SongRowCard(
@@ -54,14 +41,14 @@ fun SongRowCard(
     val containerColor = if (isPlayingNow) {
         MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.56f)
     } else {
-        TintedSurface
+        Encore.colors.tinted
     }
 
     Surface(
         modifier = modifier
             .fillMaxWidth()
             .iosClickable(scaleDown = 0.975f, onClick = onPlayClick),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(8.dp),
         color = containerColor,
         shadowElevation = if (isPlayingNow) 10.dp else 4.dp,
         tonalElevation = 0.dp
@@ -76,12 +63,12 @@ fun SongRowCard(
                 modifier = Modifier
                     .width(76.dp)
                     .height(48.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(8.dp))
                     .background(MaterialTheme.colorScheme.background),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = Icons.Default.MusicNote,
+                    imageVector = XroIcons.MusicNote,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.6f)
                 )
@@ -144,7 +131,7 @@ fun SongRowCard(
                         if (isDownloaded) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
-                                    imageVector = Icons.Default.CheckCircle,
+                                    imageVector = XroIcons.CheckCircle,
                                     contentDescription = "Offline Available",
                                     tint = MaterialTheme.colorScheme.tertiary,
                                     modifier = Modifier.size(13.dp)
@@ -159,7 +146,7 @@ fun SongRowCard(
                         }
                         if (isFavorite) {
                             Icon(
-                                imageVector = Icons.Default.Favorite,
+                                imageVector = XroIcons.Favorite,
                                 contentDescription = "Liked",
                                 tint = MaterialTheme.colorScheme.secondary,
                                 modifier = Modifier.size(13.dp)
@@ -184,7 +171,7 @@ fun SongRowCard(
                 size = 42.dp
             ) {
                 Icon(
-                    imageVector = Icons.Default.MoreVert,
+                    imageVector = XroIcons.MoreVert,
                     contentDescription = "Track Options",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -205,7 +192,7 @@ fun AddToPlaylistDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = TintedSurface,
+        containerColor = Encore.colors.tinted,
         title = {
             Text(
                 text = "Add to Playlist",
@@ -224,8 +211,8 @@ fun AddToPlaylistDialog(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .iosClickable(scaleDown = 0.97f) { onSelectPlaylist(pl.id) },
-                                shape = RoundedCornerShape(14.dp),
-                                color = TintedSurfaceHigh,
+                                shape = RoundedCornerShape(8.dp),
+                                color = Encore.colors.contrasting,
                                 shadowElevation = 3.dp
                             ) {
                                 Row(
@@ -233,7 +220,7 @@ fun AddToPlaylistDialog(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Default.LibraryMusic,
+                                        imageVector = XroIcons.LibraryMusic,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.primary
                                     )
@@ -252,7 +239,7 @@ fun AddToPlaylistDialog(
                                         )
                                     }
                                     Icon(
-                                        imageVector = Icons.Default.Add,
+                                        imageVector = XroIcons.Add,
                                         contentDescription = "Add",
                                         tint = MaterialTheme.colorScheme.primary
                                     )
@@ -276,11 +263,11 @@ fun AddToPlaylistDialog(
                     IosPillButton(
                         onClick = { showInlineCreate = true },
                         modifier = Modifier.fillMaxWidth(),
-                        containerColor = TintedSurfaceHigh,
+                        containerColor = Encore.colors.contrasting,
                         contentColor = MaterialTheme.colorScheme.primary,
                         shadowElevation = 2.dp
                     ) {
-                        Icon(Icons.Default.Add, contentDescription = null)
+                        Icon(XroIcons.Add, contentDescription = null)
                         Spacer(modifier = Modifier.width(6.dp))
                         Text("Create New Playlist")
                     }
@@ -296,7 +283,7 @@ fun AddToPlaylistDialog(
                         }
                     },
                     enabled = newName.isNotBlank(),
-                    shape = RoundedCornerShape(14.dp)
+                    shape = RoundedCornerShape(8.dp)
                 ) {
                     Text("Create & Add")
                 }
@@ -331,7 +318,7 @@ fun TrackOptionsSheet(
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = TintedSurface
+        containerColor = Encore.colors.tinted
     ) {
         Column(
             modifier = Modifier
@@ -347,7 +334,7 @@ fun TrackOptionsSheet(
                         contentDescription = null,
                         modifier = Modifier
                             .size(52.dp)
-                            .clip(RoundedCornerShape(12.dp)),
+                            .clip(RoundedCornerShape(8.dp)),
                         contentScale = ContentScale.Crop
                     )
                     Spacer(modifier = Modifier.width(12.dp))
@@ -372,35 +359,35 @@ fun TrackOptionsSheet(
             Spacer(modifier = Modifier.height(6.dp))
 
             SheetActionItem(
-                icon = Icons.Default.PlayArrow,
+                icon = XroIcons.PlayArrow,
                 label = "Play Now",
                 onClick = { onDismiss(); onPlayNow() }
             )
             SheetActionItem(
-                icon = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                icon = if (isFavorite) XroIcons.Favorite else XroIcons.FavoriteBorder,
                 label = if (isFavorite) "Remove from Liked Songs" else "Add to Liked Songs",
                 iconTint = if (isFavorite) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurface,
                 onClick = { onDismiss(); onToggleFavorite() }
             )
             SheetActionItem(
-                icon = Icons.Default.PlaylistAdd,
+                icon = XroIcons.PlaylistAdd,
                 label = "Add to Playlist",
                 onClick = { onDismiss(); onAddToPlaylist() }
             )
             SheetActionItem(
-                icon = Icons.Default.Tune,
+                icon = XroIcons.Tune,
                 label = "Audio & Quality Options",
                 onClick = { onDismiss(); onInspectFormats() }
             )
             SheetActionItem(
-                icon = if (isDownloaded) Icons.Default.DeleteOutline else Icons.Default.Download,
+                icon = if (isDownloaded) XroIcons.DeleteOutline else XroIcons.Download,
                 label = if (isDownloaded) "Remove Offline Download" else "Download Audio for Offline Playback",
                 iconTint = if (isDownloaded) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.tertiary,
                 onClick = { onDismiss(); onDownloadToggle() }
             )
             if (onRemoveFromPlaylist != null) {
                 SheetActionItem(
-                    icon = Icons.Default.DeleteOutline,
+                    icon = XroIcons.DeleteOutline,
                     label = "Remove from This Playlist",
                     iconTint = MaterialTheme.colorScheme.error,
                     onClick = { onDismiss(); onRemoveFromPlaylist() }
@@ -421,8 +408,8 @@ private fun SheetActionItem(
         modifier = Modifier
             .fillMaxWidth()
             .iosClickable(scaleDown = 0.975f, onClick = onClick),
-        shape = RoundedCornerShape(14.dp),
-        color = TintedSurfaceHigh.copy(alpha = 0.72f),
+        shape = RoundedCornerShape(8.dp),
+        color = Encore.colors.contrasting.copy(alpha = 0.72f),
         shadowElevation = 2.dp
     ) {
         Row(
@@ -447,7 +434,7 @@ fun FormatInspectorSheet(
 
     ModalBottomSheet(
         onDismissRequest = { viewModel.closeFormatInspector() },
-        containerColor = TintedSurface
+        containerColor = Encore.colors.tinted
     ) {
         Column(
             modifier = Modifier
@@ -476,7 +463,7 @@ fun FormatInspectorSheet(
                 viewModel.infoError != null -> {
                     Surface(
                         color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(8.dp),
                         modifier = Modifier.fillMaxWidth(),
                         shadowElevation = 2.dp
                     ) {
@@ -529,18 +516,18 @@ fun FormatInspectorSheet(
                             shadowElevation = 8.dp,
                             modifier = Modifier.weight(1f)
                         ) {
-                            Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Icon(XroIcons.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
                             Text("Stream Best", fontWeight = FontWeight.SemiBold)
                         }
                         IosPillButton(
                             onClick = { onAddToPlaylist(trackItem) },
-                            containerColor = TintedSurfaceHigh,
+                            containerColor = Encore.colors.contrasting,
                             contentColor = MaterialTheme.colorScheme.onSurface,
                             shadowElevation = 4.dp,
                             modifier = Modifier.weight(1f)
                         ) {
-                            Icon(Icons.Default.PlaylistAdd, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Icon(XroIcons.PlaylistAdd, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
                             Text("Save")
                         }
@@ -595,8 +582,8 @@ private fun FormatItemRow(
     onDownloadItag: () -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = TintedSurfaceHigh,
+        shape = RoundedCornerShape(8.dp),
+        color = Encore.colors.contrasting,
         shadowElevation = 3.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -631,14 +618,14 @@ private fun FormatItemRow(
             if (format.kind == "audio" || format.kind == "muxed") {
                 IosIconButton(onClick = onPlayItag, size = 40.dp) {
                     Icon(
-                        imageVector = Icons.Default.PlayArrow,
+                        imageVector = XroIcons.PlayArrow,
                         contentDescription = "Stream Track",
                         tint = MaterialTheme.colorScheme.primary
                     )
                 }
                 IosIconButton(onClick = onDownloadItag, size = 40.dp) {
                     Icon(
-                        imageVector = Icons.Default.Download,
+                        imageVector = XroIcons.Download,
                         contentDescription = "Download Track",
                         tint = MaterialTheme.colorScheme.tertiary
                     )
@@ -691,7 +678,7 @@ fun DownloadQualityPickerSheet(viewModel: MusicViewModel) {
 
     ModalBottomSheet(
         onDismissRequest = { viewModel.dismissDownloadQualityPicker() },
-        containerColor = TintedSurface
+        containerColor = Encore.colors.tinted
     ) {
         Column(
             modifier = Modifier
@@ -707,7 +694,7 @@ fun DownloadQualityPickerSheet(viewModel: MusicViewModel) {
                         contentDescription = null,
                         modifier = Modifier
                             .size(48.dp)
-                            .clip(RoundedCornerShape(10.dp)),
+                            .clip(RoundedCornerShape(6.dp)),
                         contentScale = ContentScale.Crop
                     )
                     Spacer(modifier = Modifier.width(12.dp))
@@ -809,11 +796,11 @@ fun DownloadQualityPickerSheet(viewModel: MusicViewModel) {
                                     selectedTier = opt.tier
                                     selectedFormatItag = opt.format?.itag
                                 },
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(8.dp),
                             color = if (isSelected) {
                                 MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
                             } else {
-                                TintedSurfaceHigh
+                                Encore.colors.contrasting
                             },
                             shadowElevation = if (isSelected) 8.dp else 2.dp,
                             tonalElevation = 0.dp
@@ -854,10 +841,21 @@ fun DownloadQualityPickerSheet(viewModel: MusicViewModel) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text(
-                        text = "Ask quality on every download",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Ask quality on every download",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        Text(
+                            text = if (askEveryTime) {
+                                "You'll pick quality each time"
+                            } else {
+                                "Saves instantly at ${selectedTier.replaceFirstChar { it.uppercase() }} from now on"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                     Switch(
                         checked = askEveryTime,
                         onCheckedChange = { askEveryTime = it }
@@ -870,7 +868,7 @@ fun DownloadQualityPickerSheet(viewModel: MusicViewModel) {
                 ) {
                     IosPillButton(
                         onClick = { viewModel.dismissDownloadQualityPicker() },
-                        containerColor = TintedSurfaceHigh,
+                        containerColor = Encore.colors.contrasting,
                         contentColor = MaterialTheme.colorScheme.onSurface,
                         shadowElevation = 2.dp,
                         modifier = Modifier.weight(1f)
@@ -895,7 +893,7 @@ fun DownloadQualityPickerSheet(viewModel: MusicViewModel) {
                             .weight(1.4f)
                             .testTag("confirm_download_quality")
                     ) {
-                        Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(XroIcons.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text("Download", fontWeight = FontWeight.SemiBold)
                     }

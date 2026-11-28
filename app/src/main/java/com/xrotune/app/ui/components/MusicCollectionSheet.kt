@@ -7,15 +7,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Album
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.QueueMusic
-import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -30,13 +21,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.xrotune.app.data.model.MusicItem
 import com.xrotune.app.data.model.SearchResultItem
-import com.xrotune.app.ui.theme.CoralPulse
-import com.xrotune.app.ui.theme.ElectricViolet
-import com.xrotune.app.ui.theme.TintedSurface
-import com.xrotune.app.ui.theme.TintedSurfaceHigh
 import com.xrotune.app.ui.util.toSearchResultItem
 import com.xrotune.app.ui.viewmodel.CollectionTarget
 import com.xrotune.app.ui.viewmodel.MusicViewModel
+import com.xrotune.app.ui.theme.Encore
+import com.xrotune.app.ui.components.XroIcons
 
 @Composable
 fun MusicShelfItemCard(
@@ -45,28 +34,27 @@ fun MusicShelfItemCard(
     modifier: Modifier = Modifier
 ) {
     val isArtist = item.kind.equals("artist", ignoreCase = true)
-    ObsidianGlassCard(
+    EncoreCard(
         modifier = modifier
             .width(158.dp)
             .iosClickable(scaleDown = 0.965f, onClick = onClick),
-        shape = RoundedCornerShape(20.dp),
-        shadowElevation = 6.dp
+        shape = RoundedCornerShape(8.dp),
     ) {
         Column(modifier = Modifier.padding(10.dp)) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(106.dp)
-                    .clip(if (isArtist) CircleShape else RoundedCornerShape(14.dp))
+                    .clip(if (isArtist) CircleShape else RoundedCornerShape(8.dp))
                     .background(MaterialTheme.colorScheme.background),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = when (item.kind?.lowercase()) {
-                        "artist" -> Icons.Default.Person
-                        "album" -> Icons.Default.Album
-                        "playlist" -> Icons.Default.QueueMusic
-                        else -> Icons.Default.MusicNote
+                        "artist" -> XroIcons.Person
+                        "album" -> XroIcons.Album
+                        "playlist" -> XroIcons.QueueMusic
+                        else -> XroIcons.MusicNote
                     },
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
@@ -88,11 +76,11 @@ fun MusicShelfItemCard(
                             .padding(6.dp)
                             .size(28.dp)
                             .clip(CircleShape)
-                            .background(Brush.linearGradient(listOf(ElectricViolet, CoralPulse))),
+                            .background(Encore.colors.green),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = Icons.Default.PlayArrow,
+                            imageVector = XroIcons.PlayArrow,
                             contentDescription = "Play",
                             tint = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(16.dp)
@@ -157,7 +145,7 @@ fun MusicCollectionSheet(
 
     ModalBottomSheet(
         onDismissRequest = { viewModel.closeCollectionSheet() },
-        containerColor = TintedSurface
+        containerColor = Encore.colors.tinted
     ) {
         Column(
             modifier = Modifier
@@ -173,15 +161,15 @@ fun MusicCollectionSheet(
                 Box(
                     modifier = Modifier
                         .size(64.dp)
-                        .clip(if (target is CollectionTarget.Artist) CircleShape else RoundedCornerShape(16.dp))
-                        .background(TintedSurfaceHigh),
+                        .clip(if (target is CollectionTarget.Artist) CircleShape else RoundedCornerShape(8.dp))
+                        .background(Encore.colors.contrasting),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = when (target) {
-                            is CollectionTarget.Artist -> Icons.Default.Person
-                            is CollectionTarget.Album -> Icons.Default.Album
-                            is CollectionTarget.RemotePlaylist -> Icons.Default.QueueMusic
+                            is CollectionTarget.Artist -> XroIcons.Person
+                            is CollectionTarget.Album -> XroIcons.Album
+                            is CollectionTarget.RemotePlaylist -> XroIcons.QueueMusic
                         },
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary
@@ -215,7 +203,7 @@ fun MusicCollectionSheet(
                     }
                 }
                 IosIconButton(onClick = { viewModel.closeCollectionSheet() }, size = 40.dp) {
-                    Icon(Icons.Default.Close, contentDescription = "Close")
+                    Icon(XroIcons.Close, contentDescription = "Close")
                 }
             }
 
@@ -228,10 +216,9 @@ fun MusicCollectionSheet(
                         },
                         containerColor = MaterialTheme.colorScheme.primary,
                         contentColor = MaterialTheme.colorScheme.onPrimary,
-                        shadowElevation = 6.dp,
                         modifier = Modifier.weight(1f)
                     ) {
-                        Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(XroIcons.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text("Play All", fontWeight = FontWeight.SemiBold)
                     }
@@ -241,12 +228,11 @@ fun MusicCollectionSheet(
                             viewModel.closeCollectionSheet()
                             viewModel.playTrack(shuffled.first(), shuffled, openPlayerSheet = true)
                         },
-                        containerColor = TintedSurfaceHigh,
+                        containerColor = Encore.colors.contrasting,
                         contentColor = MaterialTheme.colorScheme.onSurface,
-                        shadowElevation = 4.dp,
                         modifier = Modifier.weight(1f)
                     ) {
-                        Icon(Icons.Default.Shuffle, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(XroIcons.Shuffle, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text("Shuffle")
                     }
@@ -265,7 +251,7 @@ fun MusicCollectionSheet(
                     }
                 }
                 viewModel.collectionError != null -> {
-                    ObsidianGlassCard(
+                    EncoreCard(
                         containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -306,7 +292,7 @@ fun MusicCollectionSheet(
                                 item {
                                     IosPillButton(
                                         onClick = { viewModel.loadAllArtistSongs(target.browseId) },
-                                        containerColor = TintedSurfaceHigh,
+                                        containerColor = Encore.colors.contrasting,
                                         contentColor = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
@@ -345,7 +331,7 @@ fun MusicCollectionSheet(
                             item {
                                 IosPillButton(
                                     onClick = { viewModel.loadMoreCollectionTracks() },
-                                    containerColor = TintedSurfaceHigh,
+                                    containerColor = Encore.colors.contrasting,
                                     contentColor = MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
@@ -354,7 +340,7 @@ fun MusicCollectionSheet(
                                         Spacer(modifier = Modifier.width(8.dp))
                                         Text("Loading More...")
                                     } else {
-                                        Icon(Icons.Default.ExpandMore, contentDescription = null)
+                                        Icon(XroIcons.ExpandMore, contentDescription = null)
                                         Spacer(modifier = Modifier.width(6.dp))
                                         Text("Load More Tracks")
                                     }

@@ -291,6 +291,10 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { prefsRepo.setAskDownloadQuality(ask) }
     }
 
+    fun setAmoledBlack(enabled: Boolean) {
+        viewModelScope.launch { prefsRepo.setAmoledBlack(enabled) }
+    }
+
     fun updateUserProfile(
         displayName: String,
         bio: String,
@@ -692,7 +696,10 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
         val videoId = song.videoId ?: return
         if (downloadProgress.containsKey(videoId)) return
         val currentSettings = userSettings.value
-        if (!currentSettings.askDownloadQuality) {
+        // Standard behaviour: choose once, then stay quiet. The picker still appears for
+        // the first ever download so the quality choice is explicit, never silent.
+        val hasAnyDownload = downloadedSongs.value.isNotEmpty() || downloadProgress.isNotEmpty()
+        if (!currentSettings.askDownloadQuality && hasAnyDownload) {
             downloadTrackOffline(
                 song = song,
                 qualityTier = currentSettings.preferredDownloadQuality,

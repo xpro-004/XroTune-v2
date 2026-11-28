@@ -10,14 +10,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Album
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.Link
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.QueueMusic
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -40,7 +32,7 @@ import com.xrotune.app.ui.components.IosIconButton
 import com.xrotune.app.ui.components.IosPillButton
 import com.xrotune.app.ui.components.IosSurfaceChip
 import com.xrotune.app.ui.components.IosTextField
-import com.xrotune.app.ui.components.ObsidianGlassCard
+import com.xrotune.app.ui.components.EncoreCard
 import com.xrotune.app.ui.components.ProgressiveArtworkImage
 import com.xrotune.app.ui.components.SoftPulseLoadingIndicator
 import com.xrotune.app.ui.components.SoftTrackLoadingSkeleton
@@ -48,9 +40,10 @@ import com.xrotune.app.ui.components.SongRowCard
 import com.xrotune.app.ui.components.StaggeredEnterItem
 import com.xrotune.app.ui.components.TrackOptionsSheet
 import com.xrotune.app.ui.components.iosClickable
-import com.xrotune.app.ui.theme.TintedSurfaceHigh
 import com.xrotune.app.ui.viewmodel.CollectionTarget
 import com.xrotune.app.ui.viewmodel.MusicViewModel
+import com.xrotune.app.ui.theme.Encore
+import com.xrotune.app.ui.components.XroIcons
 
 @Composable
 fun SearchScreen(viewModel: MusicViewModel) {
@@ -104,7 +97,7 @@ fun SearchScreen(viewModel: MusicViewModel) {
                 placeholder = stringResource(R.string.search_placeholder),
                 leadingIcon = {
                     Icon(
-                        imageVector = if (looksLikeLink) Icons.Default.Link else Icons.Default.Search,
+                        imageVector = if (looksLikeLink) XroIcons.Link else XroIcons.Search,
                         contentDescription = "Search"
                     )
                 },
@@ -118,7 +111,6 @@ fun SearchScreen(viewModel: MusicViewModel) {
                                 },
                                 containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
                                 contentColor = MaterialTheme.colorScheme.primary,
-                                shadowElevation = 0.dp,
                                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                             ) {
                                 Text("Open", style = MaterialTheme.typography.labelLarge)
@@ -126,7 +118,7 @@ fun SearchScreen(viewModel: MusicViewModel) {
                         }
                         if (viewModel.searchQuery.isNotEmpty()) {
                             IosIconButton(onClick = { viewModel.onSearchQueryChanged("") }, size = 40.dp) {
-                                Icon(Icons.Default.Clear, contentDescription = "Clear Search")
+                                Icon(XroIcons.Clear, contentDescription = "Clear Search")
                             }
                         }
                     }
@@ -138,7 +130,7 @@ fun SearchScreen(viewModel: MusicViewModel) {
                         viewModel.submitSearchOrUrl()
                     }
                 ),
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(8.dp),
                 singleLine = true
             )
 
@@ -215,7 +207,7 @@ fun SearchScreen(viewModel: MusicViewModel) {
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Icon(
-                                imageVector = Icons.Default.Search,
+                                imageVector = XroIcons.Search,
                                 contentDescription = null,
                                 modifier = Modifier.size(56.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -366,7 +358,7 @@ fun SearchScreen(viewModel: MusicViewModel) {
                                     IosPillButton(
                                         onClick = { viewModel.loadMoreSearchResults() },
                                         enabled = !viewModel.isLoadingMore,
-                                        containerColor = TintedSurfaceHigh,
+                                        containerColor = Encore.colors.contrasting,
                                         contentColor = MaterialTheme.colorScheme.onSurface,
                                         modifier = Modifier.testTag("search_load_more")
                                     ) {
@@ -375,7 +367,7 @@ fun SearchScreen(viewModel: MusicViewModel) {
                                             Spacer(modifier = Modifier.width(8.dp))
                                             Text("Loading...")
                                         } else {
-                                            Icon(Icons.Default.ExpandMore, contentDescription = null)
+                                            Icon(XroIcons.ExpandMore, contentDescription = null)
                                             Spacer(modifier = Modifier.width(6.dp))
                                             Text("Load More")
                                         }
@@ -429,12 +421,11 @@ private fun ChannelResultCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    ObsidianGlassCard(
+    EncoreCard(
         modifier = modifier
             .fillMaxWidth()
             .iosClickable(scaleDown = 0.975f, onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
-        shadowElevation = 6.dp
+        shape = RoundedCornerShape(8.dp),
     ) {
         Row(
             modifier = Modifier.padding(12.dp),
@@ -447,7 +438,7 @@ private fun ChannelResultCard(
                     .background(MaterialTheme.colorScheme.surfaceVariant),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Default.Person, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Icon(XroIcons.Person, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 if (!item.thumbnail.isNullOrBlank()) {
                     AsyncImage(
                         model = item.thumbnail,
@@ -497,12 +488,11 @@ private fun AlbumOrPlaylistCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    ObsidianGlassCard(
+    EncoreCard(
         modifier = modifier
             .fillMaxWidth()
             .iosClickable(scaleDown = 0.975f, onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
-        shadowElevation = 6.dp
+        shape = RoundedCornerShape(8.dp),
     ) {
         Row(
             modifier = Modifier.padding(12.dp),
@@ -512,12 +502,12 @@ private fun AlbumOrPlaylistCard(
                 modifier = Modifier
                     .width(64.dp)
                     .height(52.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(8.dp))
                     .background(MaterialTheme.colorScheme.background),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = if (isAlbum) Icons.Default.Album else Icons.Default.QueueMusic,
+                    imageVector = if (isAlbum) XroIcons.Album else XroIcons.QueueMusic,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.secondary
                 )

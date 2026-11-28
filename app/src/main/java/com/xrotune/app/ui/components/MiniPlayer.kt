@@ -4,12 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -21,10 +15,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.xrotune.app.ui.theme.CoralPulse
-import com.xrotune.app.ui.theme.ElectricViolet
-import com.xrotune.app.ui.theme.TintedSurfaceHigh
 import com.xrotune.app.ui.viewmodel.MusicViewModel
+import com.xrotune.app.ui.theme.Encore
+import com.xrotune.app.ui.components.XroIcons
 
 @Composable
 fun MiniPlayer(
@@ -44,8 +37,8 @@ fun MiniPlayer(
             .padding(horizontal = 12.dp, vertical = 6.dp)
             .iosClickable(scaleDown = 0.98f) { viewModel.showNowPlayingSheet = true }
             .testTag("mini_player"),
-        shape = RoundedCornerShape(22.dp),
-        color = TintedSurfaceHigh.copy(alpha = 0.96f),
+        shape = RoundedCornerShape(8.dp),
+        color = Encore.colors.contrasting.copy(alpha = 0.96f),
         shadowElevation = 14.dp,
         tonalElevation = 0.dp
     ) {
@@ -55,7 +48,7 @@ fun MiniPlayer(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(2.5.dp),
-                color = CoralPulse,
+                color = Encore.colors.green,
                 trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
             )
             Row(
@@ -69,12 +62,12 @@ fun MiniPlayer(
                     modifier = Modifier
                         .width(60.dp)
                         .height(42.dp)
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(RoundedCornerShape(6.dp))
                         .background(MaterialTheme.colorScheme.background),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Default.MusicNote,
+                        imageVector = XroIcons.MusicNote,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.size(18.dp)
@@ -137,14 +130,7 @@ fun MiniPlayer(
                             modifier = Modifier
                                 .size(38.dp)
                                 .clip(CircleShape)
-                                .background(
-                                    Brush.linearGradient(
-                                        listOf(
-                                            ElectricViolet.copy(alpha = 0.85f),
-                                            CoralPulse.copy(alpha = 0.78f)
-                                        )
-                                    )
-                                )
+                                .background(Encore.colors.green)
                                 .iosClickable(scaleDown = 0.92f) {
                                     viewModel.playerManager.togglePlayPause()
                                 }
@@ -152,7 +138,7 @@ fun MiniPlayer(
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                imageVector = if (isPlaying) XroIcons.Pause else XroIcons.PlayArrow,
                                 contentDescription = if (isPlaying) "Pause" else "Play",
                                 tint = MaterialTheme.colorScheme.onPrimary
                             )
@@ -166,7 +152,7 @@ fun MiniPlayer(
                     modifier = Modifier.testTag("mini_player_next")
                 ) {
                     Icon(
-                        imageVector = Icons.Default.SkipNext,
+                        imageVector = XroIcons.SkipNext,
                         contentDescription = "Next Track",
                         tint = MaterialTheme.colorScheme.onSurface
                     )
@@ -178,7 +164,7 @@ fun MiniPlayer(
                     modifier = Modifier.testTag("mini_player_close")
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Close,
+                        imageVector = XroIcons.Close,
                         contentDescription = "Close Mini Player",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(20.dp)

@@ -6,15 +6,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.DownloadDone
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.LibraryMusic
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -39,20 +30,16 @@ import com.xrotune.app.ui.components.EdgeSwipeBackContainer
 import com.xrotune.app.ui.components.IosIconButton
 import com.xrotune.app.ui.components.IosPillButton
 import com.xrotune.app.ui.components.IosTextField
-import com.xrotune.app.ui.components.ObsidianGlassCard
+import com.xrotune.app.ui.components.EncoreCard
 import com.xrotune.app.ui.components.ProgressiveArtworkImage
 import com.xrotune.app.ui.components.SongRowCard
 import com.xrotune.app.ui.components.StaggeredEnterItem
 import com.xrotune.app.ui.components.TrackOptionsSheet
 import com.xrotune.app.ui.components.iosClickable
-import com.xrotune.app.ui.theme.CoralPulse
-import com.xrotune.app.ui.theme.ElectricViolet
-import com.xrotune.app.ui.theme.MintSignal
-import com.xrotune.app.ui.theme.ObsidianBg
-import com.xrotune.app.ui.theme.TintedSurface
-import com.xrotune.app.ui.theme.TintedSurfaceHigh
 import com.xrotune.app.ui.util.toSearchResultItem
 import com.xrotune.app.ui.viewmodel.MusicViewModel
+import com.xrotune.app.ui.theme.Encore
+import com.xrotune.app.ui.components.XroIcons
 
 private sealed class LibraryDestination {
     data object Overview : LibraryDestination()
@@ -140,11 +127,10 @@ fun PlaylistsScreen(
                                 onClick = { showCreateDialog = true },
                                 containerColor = MaterialTheme.colorScheme.primary,
                                 contentColor = MaterialTheme.colorScheme.onPrimary,
-                                shadowElevation = 8.dp,
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(8.dp),
                                 modifier = Modifier.testTag("create_playlist_button")
                             ) {
-                                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Icon(XroIcons.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text("New", fontWeight = FontWeight.SemiBold)
                             }
@@ -161,16 +147,16 @@ fun PlaylistsScreen(
                                 SmartCollectionCard(
                                     title = "Liked Songs",
                                     count = favoriteSongs.size,
-                                    icon = Icons.Default.Favorite,
-                                    accent = CoralPulse,
+                                    icon = XroIcons.Favorite,
+                                    accent = Encore.colors.green,
                                     onClick = { destination = LibraryDestination.LikedSongs },
                                     modifier = Modifier.weight(1f)
                                 )
                                 SmartCollectionCard(
                                     title = "Offline Audio",
                                     count = downloadedSongs.size,
-                                    icon = Icons.Default.DownloadDone,
-                                    accent = MintSignal,
+                                    icon = XroIcons.DownloadDone,
+                                    accent = Encore.colors.green,
                                     onClick = { destination = LibraryDestination.DownloadedSongs },
                                     modifier = Modifier.weight(1f)
                                 )
@@ -189,12 +175,11 @@ fun PlaylistsScreen(
                     if (playlists.isEmpty()) {
                         item {
                             StaggeredEnterItem(index = 1) {
-                                ObsidianGlassCard(
+                                EncoreCard(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .padding(top = 6.dp),
-                                    shape = RoundedCornerShape(22.dp),
-                                    shadowElevation = 8.dp
+                                    shape = RoundedCornerShape(8.dp),
                                 ) {
                                     Column(
                                         modifier = Modifier
@@ -206,12 +191,12 @@ fun PlaylistsScreen(
                                         Box(
                                             modifier = Modifier
                                                 .size(56.dp)
-                                                .clip(RoundedCornerShape(16.dp))
-                                                .background(Brush.linearGradient(listOf(ElectricViolet, CoralPulse))),
+                                                .clip(RoundedCornerShape(8.dp))
+                                                .background(Encore.colors.green),
                                             contentAlignment = Alignment.Center
                                         ) {
                                             Icon(
-                                                imageVector = Icons.Default.LibraryMusic,
+                                                imageVector = XroIcons.LibraryMusic,
                                                 contentDescription = null,
                                                 modifier = Modifier.size(28.dp),
                                                 tint = MaterialTheme.colorScheme.onPrimary
@@ -230,7 +215,7 @@ fun PlaylistsScreen(
                                         Spacer(modifier = Modifier.height(4.dp))
                                         IosPillButton(
                                             onClick = { showCreateDialog = true },
-                                            containerColor = TintedSurfaceHigh,
+                                            containerColor = Encore.colors.contrasting,
                                             contentColor = MaterialTheme.colorScheme.primary
                                         ) {
                                             Text("Create First Playlist", fontWeight = FontWeight.SemiBold)
@@ -324,7 +309,7 @@ fun PlaylistsScreen(
     if (showCreateDialog) {
         AlertDialog(
             onDismissRequest = { showCreateDialog = false },
-            containerColor = TintedSurface,
+            containerColor = Encore.colors.tinted,
             title = { Text("Create Local Playlist") },
             text = {
                 IosTextField(
@@ -347,7 +332,7 @@ fun PlaylistsScreen(
                         }
                     },
                     enabled = newPlaylistName.isNotBlank(),
-                    shape = RoundedCornerShape(14.dp)
+                    shape = RoundedCornerShape(8.dp)
                 ) {
                     Text("Create")
                 }
@@ -357,7 +342,6 @@ fun PlaylistsScreen(
                     onClick = { showCreateDialog = false },
                     containerColor = Color.Transparent,
                     contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    shadowElevation = 0.dp
                 ) {
                     Text("Cancel")
                 }
@@ -368,7 +352,7 @@ fun PlaylistsScreen(
     renameTarget?.let { target ->
         AlertDialog(
             onDismissRequest = { renameTarget = null },
-            containerColor = TintedSurface,
+            containerColor = Encore.colors.tinted,
             title = { Text("Rename Playlist") },
             text = {
                 IosTextField(
@@ -388,7 +372,7 @@ fun PlaylistsScreen(
                         }
                     },
                     enabled = renameText.isNotBlank(),
-                    shape = RoundedCornerShape(14.dp)
+                    shape = RoundedCornerShape(8.dp)
                 ) {
                     Text("Save")
                 }
@@ -398,7 +382,6 @@ fun PlaylistsScreen(
                     onClick = { renameTarget = null },
                     containerColor = Color.Transparent,
                     contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    shadowElevation = 0.dp
                 ) {
                     Text("Cancel")
                 }
@@ -453,12 +436,11 @@ private fun PlaylistGlassCard(
     onRename: () -> Unit,
     onDelete: () -> Unit
 ) {
-    ObsidianGlassCard(
+    EncoreCard(
         modifier = Modifier
             .fillMaxWidth()
             .iosClickable(scaleDown = 0.975f, onClick = onOpen),
-        shape = RoundedCornerShape(18.dp),
-        shadowElevation = 6.dp
+        shape = RoundedCornerShape(8.dp),
     ) {
         Row(
             modifier = Modifier
@@ -470,11 +452,11 @@ private fun PlaylistGlassCard(
                 modifier = Modifier
                     .width(76.dp)
                     .height(52.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(8.dp))
                     .background(
                         Brush.linearGradient(
                             listOf(
-                                ObsidianBg,
+                                Encore.colors.base,
                                 MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
                             )
                         )
@@ -482,7 +464,7 @@ private fun PlaylistGlassCard(
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = Icons.Default.LibraryMusic,
+                    imageVector = XroIcons.LibraryMusic,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f),
                     modifier = Modifier.size(22.dp)
@@ -514,14 +496,14 @@ private fun PlaylistGlassCard(
             }
             IosIconButton(onClick = onRename, size = 40.dp) {
                 Icon(
-                    imageVector = Icons.Default.Edit,
+                    imageVector = XroIcons.Edit,
                     contentDescription = "Rename Playlist",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             IosIconButton(onClick = onDelete, size = 40.dp) {
                 Icon(
-                    imageVector = Icons.Default.Delete,
+                    imageVector = XroIcons.Delete,
                     contentDescription = "Delete Playlist",
                     tint = MaterialTheme.colorScheme.error
                 )
@@ -539,10 +521,9 @@ private fun SmartCollectionCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    ObsidianGlassCard(
+    EncoreCard(
         modifier = modifier.iosClickable(scaleDown = 0.965f, onClick = onClick),
-        shape = RoundedCornerShape(20.dp),
-        shadowElevation = 8.dp
+        shape = RoundedCornerShape(8.dp),
     ) {
         Box(
             modifier = Modifier
@@ -561,7 +542,7 @@ private fun SmartCollectionCard(
                 Box(
                     modifier = Modifier
                         .size(36.dp)
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(RoundedCornerShape(6.dp))
                         .background(accent.copy(alpha = 0.2f)),
                     contentAlignment = Alignment.Center
                 ) {
@@ -616,10 +597,9 @@ private fun CollectionDetailView(
                     .padding(horizontal = 16.dp)
             ) {
                 Spacer(modifier = Modifier.height(12.dp))
-                ObsidianGlassCard(
+                EncoreCard(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(22.dp),
-                    shadowElevation = 10.dp
+                    shape = RoundedCornerShape(8.dp),
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Column(modifier = Modifier.fillMaxWidth()) {
@@ -647,11 +627,10 @@ private fun CollectionDetailView(
                                     },
                                     containerColor = MaterialTheme.colorScheme.primary,
                                     contentColor = MaterialTheme.colorScheme.onPrimary,
-                                    shadowElevation = 6.dp,
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = RoundedCornerShape(8.dp),
                                     modifier = Modifier.weight(1f)
                                 ) {
-                                    Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Icon(XroIcons.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text("Play All", fontWeight = FontWeight.SemiBold)
                                 }
@@ -660,13 +639,12 @@ private fun CollectionDetailView(
                                         val shuffled = trackItems.shuffled()
                                         viewModel.playTrack(shuffled.first(), shuffled, openPlayerSheet = true)
                                     },
-                                    containerColor = TintedSurfaceHigh,
+                                    containerColor = Encore.colors.contrasting,
                                     contentColor = MaterialTheme.colorScheme.onSurface,
-                                    shadowElevation = 4.dp,
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = RoundedCornerShape(8.dp),
                                     modifier = Modifier.weight(1f)
                                 ) {
-                                    Icon(Icons.Default.Shuffle, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Icon(XroIcons.Shuffle, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text("Shuffle", fontWeight = FontWeight.Medium)
                                 }
@@ -684,10 +662,9 @@ private fun CollectionDetailView(
                             .weight(1f),
                         contentAlignment = Alignment.Center
                     ) {
-                        ObsidianGlassCard(
+                        EncoreCard(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(22.dp),
-                            shadowElevation = 8.dp
+                            shape = RoundedCornerShape(8.dp),
                         ) {
                             Column(
                                 modifier = Modifier

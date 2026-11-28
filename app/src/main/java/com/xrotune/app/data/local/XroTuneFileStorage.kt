@@ -20,7 +20,7 @@ data class XroTuneProfileData(
 data class XroTuneSettingsData(
     val preferredContainer: String = "any",
     val preferredDownloadQuality: String = "high",
-    val askDownloadQuality: Boolean = true,
+    val askDownloadQuality: Boolean = false,
     val shuffleEnabled: Boolean = false,
     val repeatMode: Int = 0
 )
