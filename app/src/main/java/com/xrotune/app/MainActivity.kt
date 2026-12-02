@@ -48,6 +48,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.*
 import com.xrotune.app.data.update.UpdateController
+import com.xrotune.app.data.update.UpdateNotifier
 import com.xrotune.app.ui.components.UpdateDialog
 import kotlinx.coroutines.launch
 import com.xrotune.app.data.model.SearchResultItem
@@ -86,6 +87,8 @@ class MainActivity : ComponentActivity() {
         // Read before handleIntent() consumes it: a notification tap is a warm
         // launch and must not replay the 2.8s intro.
         val launchedFromNotification = intent?.getBooleanExtra(EXTRA_OPEN_NOW_PLAYING, false) == true
+        val openUpdatesFromNotification =
+            intent?.getBooleanExtra(UpdateNotifier.EXTRA_OPEN_UPDATES, false) == true
         handleIntent(intent)
 
         findViewById<ComposeView>(R.id.compose_root).setContent {
@@ -101,7 +104,13 @@ class MainActivity : ComponentActivity() {
                 val updateContext = LocalContext.current
                 val updateScope = rememberCoroutineScope()
                 val updateState by UpdateController.state.collectAsStateWithLifecycle()
-                LaunchedEffect(Unit) { UpdateController.check(updateContext) }
+                LaunchedEffect(Unit) {
+                    if (openUpdatesFromNotification) {
+                        UpdateController.check(updateContext, force = true)
+                    } else {
+                        UpdateController.check(updateContext)
+                    }
+                }
 
                 UpdateDialog(
                     state = updateState,

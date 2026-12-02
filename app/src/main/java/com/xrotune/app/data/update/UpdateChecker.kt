@@ -6,6 +6,7 @@ import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
+import java.io.IOException
 import java.util.concurrent.TimeUnit
 
 /**
@@ -35,18 +36,37 @@ object UpdateChecker {
         val apkSize: Long
     )
 
-    /** Returns the newest release when it is newer than the installed build. */
-    suspend fun latest(): Release? = withContext(Dispatchers.IO) {
+    /**
+     * Newest release across all channels, regardless of what is installed.
+     * A [Result.failure] means every channel was unreachable, which is what lets the
+     * manual "check for updates" action tell "you are current" from "no connection".
+     */
+    suspend fun fetch(): Result<Release?> = withContext(Dispatchers.IO) {
         var newest: Release? = null
+        var reachedAny = false
+        var lastError: Throwable? = null
+
         for ((owner, repo) in CHANNELS) {
-            val candidate = fetchLatest(owner, repo) ?: continue
-            if (newest == null || isNewer(candidate.version, newest.version)) newest = candidate
+            runCatching { fetchLatest(owner, repo) }
+                .onSuccess { candidate ->
+                    reachedAny = true
+                    val current = newest
+                    if (candidate != null && (current == null || isNewer(candidate.version, current.version))) {
+                        newest = candidate
+                    }
+                }
+                .onFailure { lastError = it }
         }
-        val release = newest ?: return@withContext null
-        if (isNewer(release.version, BuildConfig.VERSION_NAME)) release else null
+
+        if (reachedAny) Result.success(newest)
+        else Result.failure(lastError ?: IOException("No release channel reachable"))
     }
 
-    private fun fetchLatest(owner: String, repo: String): Release? = runCatching {
+    /** Returns the newest release when it is newer than the installed build. */
+    suspend fun latest(): Release? = fetch().getOrNull()
+        ?.takeIf { isNewer(it.version, BuildConfig.VERSION_NAME) }
+
+    private fun fetchLatest(owner: String, repo: String): Release? {
         val request = Request.Builder()
             .url("https://api.github.com/repos/$owner/$repo/releases/latest")
             .header("Accept", "application/vnd.github+json")
@@ -54,12 +74,12 @@ object UpdateChecker {
             .build()
 
         client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) return@use null
-            val body = response.body?.string()?.takeIf { it.isNotBlank() } ?: return@use null
+            if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
+            val body = response.body?.string()?.takeIf { it.isNotBlank() } ?: return null
             val json = JSONObject(body)
-            if (json.optBoolean("draft", false)) return@use null
+            if (json.optBoolean("draft", false)) return null
 
-            val tag = json.optString("tag_name").ifBlank { return@use null }
+            val tag = json.optString("tag_name").ifBlank { return null }
             val version = tag.removePrefix("v").trim()
 
             val assets = json.optJSONArray("assets")
@@ -76,9 +96,9 @@ object UpdateChecker {
                     }
                 }
             }
-            val url = apkUrl ?: return@use null
+            val url = apkUrl ?: return null
 
-            Release(
+            return Release(
                 tag = tag,
                 version = version,
                 notes = json.optString("body").trim(),
@@ -86,7 +106,7 @@ object UpdateChecker {
                 apkSize = apkSize
             )
         }
-    }.getOrNull()
+    }
 
     /** Semver-ish comparison: "1.0.10" > "1.0.9", non-numeric parts are ignored. */
     fun isNewer(candidate: String, installed: String): Boolean {
