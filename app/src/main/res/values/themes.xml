@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.XroTune" parent="android:Theme.Material.NoActionBar" />
+
+    <!-- Black window background on every API level: no white flash between the
+         system splash and the first frame of SplashView. -->
+    <style name="Theme.XroTune" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/splash_background</item>
+        <item name="android:colorBackground">@color/splash_background</item>
+    </style>
 </resources>

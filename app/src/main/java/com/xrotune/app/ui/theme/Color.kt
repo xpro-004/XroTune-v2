@@ -1,32 +1,74 @@
 package com.xrotune.app.ui.theme
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
-// iOS-Inspired Borderless Obsidian Studio Palette
-val ObsidianBg = Color(0xFF07060D)
-val CharcoalSurface = Color(0xFF13111E)
-val PlumSlateSurface = Color(0xFF1C192C)
-val TintedSurface = Color(0xFF161423)
-val TintedSurfaceHigh = Color(0xFF221E34)
-val PlumBorder = Color(0xFF332C4D) // Kept for M3 outline slot fallback; never stroked in UI
+/**
+ * XroTune fixed pure-black palette with warm orange accent.
+ * Light / system themes are intentionally removed — the app always runs on black.
+ *
+ * Accent family (still named green* for call-site compatibility):
+ *   green       = primary orange
+ *   greenPressed / greenBright / greenDeep = pressed / bright / deep variants
+ */
+@Immutable
+data class EncoreColors(
+    val base: Color,
+    val tinted: Color,
+    val elevated: Color,
+    val contrasting: Color,
+    val card: Color,
+    val placeholder: Color,
+    val green: Color,
+    val greenPressed: Color,
+    val greenBright: Color,
+    val greenDeep: Color,
+    val onGreen: Color,
+    val textPrimary: Color,
+    val textSubdued: Color,
+    val divider: Color,
+    val scrim: Color,
+    val error: Color,
+    val warning: Color,
+    val isDark: Boolean
+)
 
-val GlassOverlayDark = Color(0xEB151322)
-val GlassHighlightTop = Color(0x00FFFFFF)
-val GlassHighlightBottom = Color(0x00A855F7)
+/** Pure black base + warm orange accent. Only palette used by the app. */
+val EncoreBlackOrange = EncoreColors(
+    base = Color(0xFF000000),
+    tinted = Color(0xFF0A0A0A),
+    elevated = Color(0xFF121212),
+    contrasting = Color(0xFF1A1A1A),
+    card = Color(0xFF222222),
+    placeholder = Color(0xFF333333),
+    // Orange accent family
+    green = Color(0xFFFF6B00),          // primary orange
+    greenPressed = Color(0xFFE55A00),   // pressed
+    greenBright = Color(0xFFFF8C33),    // bright / hover
+    greenDeep = Color(0xFFCC5500),      // deep / container
+    onGreen = Color(0xFF000000),
+    textPrimary = Color(0xFFFFFFFF),
+    textSubdued = Color(0xFFA0A0A0),
+    divider = Color(0xFF1F1F1F),
+    scrim = Color(0xE6000000),
+    error = Color(0xFFFF3B30),
+    warning = Color(0xFFFFB020),
+    isDark = true
+)
 
-val ElectricViolet = Color(0xFFA855F7)
-val VioletGlow = Color(0xFFC084FC)
-val CoralPulse = Color(0xFFFF4D6D)
-val AmberGold = Color(0xFFFFB703)
-val MintSignal = Color(0xFF10B981)
-val ErrorCrimson = Color(0xFFEF4444)
+// Keep old names as aliases so any leftover references compile cleanly
+val EncoreAmoled = EncoreBlackOrange
+val EncoreDark = EncoreBlackOrange
+val EncoreLight = EncoreBlackOrange
 
-val TextPrimaryDark = Color(0xFFF8FAFC)
-val TextSecondaryDark = Color(0xFFA7A3BA)
+val LocalEncore = staticCompositionLocalOf { EncoreBlackOrange }
 
-// Crisp Daylight Studio Palette
-val LightBg = Color(0xFFF8F7FC)
-val LightSurface = Color(0xFFFFFFFF)
-val LightSurfaceVariant = Color(0xFFEEEAF8)
-val TextPrimaryLight = Color(0xFF141024)
-val TextSecondaryLight = Color(0xFF5B5570)
+object Encore {
+    val colors: EncoreColors
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalEncore.current
+}
