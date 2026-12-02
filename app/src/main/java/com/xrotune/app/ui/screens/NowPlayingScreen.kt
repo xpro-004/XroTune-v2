@@ -11,33 +11,25 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.Lyrics
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.PlaylistAdd
-import androidx.compose.material.icons.filled.QueueMusic
-import androidx.compose.material.icons.filled.Radio
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Repeat
-import androidx.compose.material.icons.filled.RepeatOne
-import androidx.compose.material.icons.filled.Shuffle
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.SkipPrevious
-import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.*
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -48,6 +40,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.xrotune.app.R
@@ -55,33 +49,45 @@ import com.xrotune.app.data.model.SearchResultItem
 import com.xrotune.app.player.RepeatMode
 import com.xrotune.app.ui.components.AdaptiveFullArtworkFrame
 import com.xrotune.app.ui.components.AddToPlaylistDialog
-import com.xrotune.app.ui.components.AnimatedPlaybackAura
 import com.xrotune.app.ui.components.IosIconButton
 import com.xrotune.app.ui.components.IosPillButton
 import com.xrotune.app.ui.components.IosSurfaceChip
 import com.xrotune.app.ui.components.MiniEqualizerBars
-import com.xrotune.app.ui.components.ObsidianGlassCard
+import com.xrotune.app.ui.components.horizontalSwipeToSkip
+import com.xrotune.app.ui.components.EncoreCard
 import com.xrotune.app.ui.components.ProgressiveArtworkImage
 import com.xrotune.app.ui.components.SoftPulseLoadingIndicator
+import com.xrotune.app.ui.components.PlayerSheetState
 import com.xrotune.app.ui.components.SwipeToMinimizeContainer
 import com.xrotune.app.ui.components.iosClickable
-import com.xrotune.app.ui.theme.CoralPulse
-import com.xrotune.app.ui.theme.ElectricViolet
-import com.xrotune.app.ui.theme.ObsidianBg
-import com.xrotune.app.ui.theme.TintedSurface
-import com.xrotune.app.ui.theme.TintedSurfaceHigh
 import com.xrotune.app.ui.util.formatBitrate
 import com.xrotune.app.ui.util.formatCompactCount
 import com.xrotune.app.ui.util.formatDurationMs
 import com.xrotune.app.ui.util.toSearchResultItem
 import com.xrotune.app.ui.viewmodel.MusicViewModel
+import com.xrotune.app.ui.theme.Encore
+import com.xrotune.app.ui.components.ArtworkPalette
+import com.xrotune.app.ui.components.XroIcons
 
 @Composable
 fun NowPlayingScreen(
     viewModel: MusicViewModel,
-    modifier: Modifier = Modifier
+    sheetState: PlayerSheetState,
+    modifier: Modifier = Modifier,
+    heroProgress: Float = 1f
 ) {
     BackHandler { viewModel.showNowPlayingSheet = false }
+    val heroLayer = Modifier.graphicsLayer {
+        val p = heroProgress.coerceIn(0f, 1f)
+        if (p < 0.999f) {
+            val s = 0.55f + 0.45f * p
+            scaleX = s
+            scaleY = s
+            translationY = (1f - p) * 110.dp.toPx()
+            alpha = 0.15f + 0.85f * p
+            transformOrigin = TransformOrigin(0.5f, 1f)
+        }
+    }
 
     val currentSong = viewModel.playerManager.currentSong ?: return
     val isPlaying = viewModel.playerManager.isPlaying
@@ -105,7 +111,16 @@ fun NowPlayingScreen(
 
     var sliderPosition by remember { mutableStateOf<Float?>(null) }
     var activeTab by remember { mutableStateOf("player") } // player, lyrics, queue
+    val tabOrder = remember { listOf("player", "lyrics", "queue") }
     var showAddToPlaylist by remember { mutableStateOf(false) }
+
+    val context = LocalContext.current
+    val baseColor = Encore.colors.base
+    var ambientTint by remember(baseColor) { mutableStateOf(baseColor) }
+    LaunchedEffect(currentSong.thumbnail, baseColor) {
+        ambientTint = ArtworkPalette.dominant(context, currentSong.thumbnail, baseColor)
+    }
+    val tint by animateColorAsState(ambientTint, label = "playerAmbientTint")
 
     LaunchedEffect(videoId) {
         sliderPosition = null
@@ -115,8 +130,8 @@ fun NowPlayingScreen(
     }
 
     SwipeToMinimizeContainer(
+        state = sheetState,
         onMinimize = { viewModel.showNowPlayingSheet = false },
-        baseCornerRadius = 28.dp,
         modifier = modifier
     ) { handleDragModifier ->
         Surface(
@@ -127,13 +142,24 @@ fun NowPlayingScreen(
                     indication = null,
                     onClick = {}
                 ),
-            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-            color = ObsidianBg,
-            shadowElevation = 24.dp,
+            shape = RectangleShape,
+            color = Encore.colors.base,
             tonalElevation = 0.dp
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
-                AnimatedPlaybackAura(isPlaying = isPlaying)
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(
+                                    tint.copy(alpha = 0.55f),
+                                    tint.copy(alpha = 0.20f),
+                                    Encore.colors.base
+                                )
+                            )
+                        )
+                )
 
                 Column(
                     modifier = Modifier
@@ -190,7 +216,19 @@ fun NowPlayingScreen(
                             .fillMaxWidth()
                             .weight(1f)
                     ) {
-                        when (activeTab) {
+                        AnimatedContent(
+                            targetState = activeTab,
+                            transitionSpec = {
+                                val forward = tabOrder.indexOf(targetState) >= tabOrder.indexOf(initialState)
+                                val dir = if (forward) 1 else -1
+                                (fadeIn(tween(200)) + slideInHorizontally(tween(260)) { w -> dir * (w / 6) })
+                                    .togetherWith(
+                                        fadeOut(tween(140)) + slideOutHorizontally(tween(200)) { w -> -dir * (w / 6) }
+                                    )
+                            },
+                            label = "nowPlayingTab"
+                        ) { tab ->
+                        when (tab) {
                             "lyrics" -> {
                                 LyricsPopupTab(
                                     viewModel = viewModel,
@@ -230,6 +268,7 @@ fun NowPlayingScreen(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
                                                     .heightIn(min = 160.dp, max = landscapeArtMaxHeight)
+                                                    .then(heroLayer)
                                             )
                                         }
 
@@ -262,7 +301,7 @@ fun NowPlayingScreen(
                                                 isBuffering = isBuffering,
                                                 isShuffle = isShuffle,
                                                 repeatMode = repeatMode,
-                                                onRetry = { viewModel.playTrack(currentSong, queue) },
+                                                onRetry = { viewModel.playerManager.retryCurrent() },
                                                 onToggleFavorite = { viewModel.toggleFavorite(currentSong) },
                                                 onToggleShuffle = { viewModel.playerManager.toggleShuffle() },
                                                 onPrevious = { viewModel.playerManager.playPrevious() },
@@ -291,7 +330,11 @@ fun NowPlayingScreen(
                                         Box(
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .padding(top = 2.dp),
+                                                .padding(top = 2.dp)
+                                                .horizontalSwipeToSkip(
+                                                    onPrevious = { viewModel.playerManager.playPrevious() },
+                                                    onNext = { viewModel.playerManager.playNext() }
+                                                ),
                                             contentAlignment = Alignment.Center
                                         ) {
                                             AdaptiveFullArtworkFrame(
@@ -301,6 +344,7 @@ fun NowPlayingScreen(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
                                                     .heightIn(min = 150.dp, max = maxArtHeight)
+                                                    .then(heroLayer)
                                             )
                                         }
 
@@ -327,7 +371,7 @@ fun NowPlayingScreen(
                                             isBuffering = isBuffering,
                                             isShuffle = isShuffle,
                                             repeatMode = repeatMode,
-                                            onRetry = { viewModel.playTrack(currentSong, queue) },
+                                            onRetry = { viewModel.playerManager.retryCurrent() },
                                             onToggleFavorite = { viewModel.toggleFavorite(currentSong) },
                                             onToggleShuffle = { viewModel.playerManager.toggleShuffle() },
                                             onPrevious = { viewModel.playerManager.playPrevious() },
@@ -346,6 +390,7 @@ fun NowPlayingScreen(
                                     }
                                 }
                             }
+                        }
                         }
                     }
                 }
@@ -409,12 +454,12 @@ private fun NowPlayingPopupTopBar(
         ) {
             IosIconButton(
                 onClick = onInspectFormats,
-                containerColor = TintedSurface,
+                containerColor = Encore.colors.tinted,
                 size = 42.dp,
                 modifier = Modifier.testTag("now_playing_inspect_formats")
             ) {
                 Icon(
-                    imageVector = Icons.Default.Tune,
+                    imageVector = XroIcons.Tune,
                     contentDescription = "Audio Formats",
                     tint = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.size(20.dp)
@@ -423,8 +468,7 @@ private fun NowPlayingPopupTopBar(
 
             Surface(
                 shape = CircleShape,
-                color = TintedSurface,
-                shadowElevation = 6.dp,
+                color = Encore.colors.tinted,
                 tonalElevation = 0.dp,
                 modifier = Modifier
                     .weight(1f, fill = false)
@@ -466,12 +510,12 @@ private fun NowPlayingPopupTopBar(
             // Visible Cross ('X') button to minimize popup back to Mini Player
             IosIconButton(
                 onClick = onMinimize,
-                containerColor = TintedSurfaceHigh,
+                containerColor = Encore.colors.contrasting,
                 size = 42.dp,
                 modifier = Modifier.testTag("now_playing_close")
             ) {
                 Icon(
-                    imageVector = Icons.Default.Close,
+                    imageVector = XroIcons.Close,
                     contentDescription = "Minimize Player",
                     tint = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.size(20.dp)
@@ -493,10 +537,9 @@ private fun LyricsPopupTab(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        ObsidianGlassCard(
+        EncoreCard(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            shadowElevation = 6.dp
+            shape = RoundedCornerShape(16.dp),
         ) {
             Row(
                 modifier = Modifier
@@ -529,20 +572,19 @@ private fun LyricsPopupTab(
                 }
                 IosIconButton(
                     onClick = { viewModel.loadLyricsAndDetailsForCurrentSong(videoId, forceRefresh = true) },
-                    containerColor = TintedSurfaceHigh,
+                    containerColor = Encore.colors.contrasting,
                     size = 38.dp
                 ) {
-                    Icon(Icons.Default.Refresh, contentDescription = "Refresh Lyrics", modifier = Modifier.size(18.dp))
+                    Icon(XroIcons.Refresh, contentDescription = "Refresh Lyrics", modifier = Modifier.size(18.dp))
                 }
             }
         }
 
-        ObsidianGlassCard(
+        EncoreCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f),
-            shape = RoundedCornerShape(24.dp),
-            shadowElevation = 8.dp
+            shape = RoundedCornerShape(16.dp),
         ) {
             when {
                 viewModel.isLoadingLyrics -> {
@@ -586,7 +628,7 @@ private fun LyricsPopupTab(
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Lyrics,
+                                imageVector = XroIcons.Lyrics,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(36.dp)
@@ -600,7 +642,7 @@ private fun LyricsPopupTab(
                                 onClick = {
                                     viewModel.loadLyricsAndDetailsForCurrentSong(videoId, forceRefresh = true)
                                 },
-                                containerColor = TintedSurfaceHigh,
+                                containerColor = Encore.colors.contrasting,
                                 contentColor = MaterialTheme.colorScheme.primary
                             ) {
                                 Text("Try Again")
@@ -629,7 +671,6 @@ private fun QueueAndRadioPopupTab(
             onClick = { viewModel.loadRadioForTrack(videoId) },
             containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            shadowElevation = 4.dp,
             modifier = Modifier.fillMaxWidth()
         ) {
             if (viewModel.isLoadingRadio) {
@@ -637,7 +678,7 @@ private fun QueueAndRadioPopupTab(
                 Spacer(modifier = Modifier.width(8.dp))
                 Text("Loading Track Radio…")
             } else {
-                Icon(Icons.Default.Radio, contentDescription = null, modifier = Modifier.size(18.dp))
+                Icon(XroIcons.Radio, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(8.dp))
                 Text("Load YouTube Music Radio Mix (/api/music/radio)", fontWeight = FontWeight.SemiBold)
             }
@@ -734,9 +775,8 @@ private fun QueueTrackCard(
         color = if (isSelected) {
             MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
         } else {
-            TintedSurfaceHigh
+            Encore.colors.contrasting
         },
-        shadowElevation = if (isSelected) 8.dp else 2.dp,
         tonalElevation = 0.dp
     ) {
         Row(
@@ -747,12 +787,12 @@ private fun QueueTrackCard(
                 modifier = Modifier
                     .width(56.dp)
                     .height(38.dp)
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(RoundedCornerShape(6.dp))
                     .background(MaterialTheme.colorScheme.background),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = Icons.Default.MusicNote,
+                    imageVector = XroIcons.MusicNote,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(16.dp)
@@ -834,7 +874,6 @@ private fun NowPlayingControlsPanel(
             Surface(
                 shape = RoundedCornerShape(16.dp),
                 color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.45f),
-                shadowElevation = 4.dp,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -853,7 +892,6 @@ private fun NowPlayingControlsPanel(
                         onClick = onRetry,
                         containerColor = MaterialTheme.colorScheme.error.copy(alpha = 0.16f),
                         contentColor = MaterialTheme.colorScheme.error,
-                        shadowElevation = 0.dp,
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                     ) {
                         Text("Retry", style = MaterialTheme.typography.labelMedium)
@@ -862,10 +900,9 @@ private fun NowPlayingControlsPanel(
             }
         }
 
-        ObsidianGlassCard(
+        EncoreCard(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(22.dp),
-            shadowElevation = 10.dp
+            shape = RoundedCornerShape(16.dp),
         ) {
             Column(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
@@ -898,13 +935,13 @@ private fun NowPlayingControlsPanel(
                         containerColor = if (isFavorite) {
                             MaterialTheme.colorScheme.secondary.copy(alpha = 0.22f)
                         } else {
-                            TintedSurfaceHigh
+                            Encore.colors.contrasting
                         },
                         size = 42.dp,
                         modifier = Modifier.testTag("now_playing_favorite")
                     ) {
                         Icon(
-                            imageVector = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                            imageVector = if (isFavorite) XroIcons.Favorite else XroIcons.FavoriteBorder,
                             contentDescription = if (isFavorite) "Unlike" else "Like",
                             tint = if (isFavorite) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(20.dp)
@@ -952,7 +989,7 @@ private fun NowPlayingControlsPanel(
         ) {
             IosIconButton(onClick = onToggleShuffle, size = 46.dp) {
                 Icon(
-                    imageVector = Icons.Default.Shuffle,
+                    imageVector = XroIcons.Shuffle,
                     contentDescription = "Shuffle",
                     tint = if (isShuffle) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -960,7 +997,7 @@ private fun NowPlayingControlsPanel(
 
             IosIconButton(onClick = onPrevious, size = 48.dp) {
                 Icon(
-                    imageVector = Icons.Default.SkipPrevious,
+                    imageVector = XroIcons.SkipPrevious,
                     contentDescription = "Previous",
                     modifier = Modifier.size(32.dp)
                 )
@@ -969,7 +1006,6 @@ private fun NowPlayingControlsPanel(
             Surface(
                 shape = CircleShape,
                 color = Color.Transparent,
-                shadowElevation = 18.dp,
                 modifier = Modifier
                     .size(68.dp)
                     .iosClickable(scaleDown = 0.92f, onClick = onPlayPause)
@@ -979,7 +1015,7 @@ private fun NowPlayingControlsPanel(
                     modifier = Modifier
                         .fillMaxSize()
                         .clip(CircleShape)
-                        .background(Brush.linearGradient(listOf(ElectricViolet, CoralPulse))),
+                        .background(Encore.colors.green),
                     contentAlignment = Alignment.Center
                 ) {
                     if (isBuffering) {
@@ -989,7 +1025,7 @@ private fun NowPlayingControlsPanel(
                         )
                     } else {
                         Icon(
-                            imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                            imageVector = if (isPlaying) XroIcons.Pause else XroIcons.PlayArrow,
                             contentDescription = if (isPlaying) "Pause" else "Play",
                             tint = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(34.dp)
@@ -1000,7 +1036,7 @@ private fun NowPlayingControlsPanel(
 
             IosIconButton(onClick = onNext, size = 48.dp) {
                 Icon(
-                    imageVector = Icons.Default.SkipNext,
+                    imageVector = XroIcons.SkipNext,
                     contentDescription = "Next",
                     modifier = Modifier.size(32.dp)
                 )
@@ -1008,17 +1044,16 @@ private fun NowPlayingControlsPanel(
 
             IosIconButton(onClick = onCycleRepeat, size = 46.dp) {
                 Icon(
-                    imageVector = if (repeatMode == RepeatMode.ONE) Icons.Default.RepeatOne else Icons.Default.Repeat,
+                    imageVector = if (repeatMode == RepeatMode.ONE) XroIcons.RepeatOne else XroIcons.Repeat,
                     contentDescription = "Repeat Mode",
                     tint = if (repeatMode != RepeatMode.OFF) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
 
-        ObsidianGlassCard(
+        EncoreCard(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
-            shadowElevation = 6.dp
+            shape = RoundedCornerShape(16.dp),
         ) {
             Row(
                 modifier = Modifier
@@ -1031,10 +1066,9 @@ private fun NowPlayingControlsPanel(
                     onClick = onAddToPlaylist,
                     containerColor = Color.Transparent,
                     contentColor = MaterialTheme.colorScheme.onSurface,
-                    shadowElevation = 0.dp,
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
                 ) {
-                    Icon(Icons.Default.PlaylistAdd, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(XroIcons.PlaylistAdd, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(4.dp))
                     Text("Save", style = MaterialTheme.typography.labelMedium)
                 }
@@ -1043,7 +1077,6 @@ private fun NowPlayingControlsPanel(
                     onClick = onDownloadToggle,
                     containerColor = Color.Transparent,
                     contentColor = MaterialTheme.colorScheme.onSurface,
-                    shadowElevation = 0.dp,
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
                 ) {
                     if (downloadProgress != null) {
@@ -1056,7 +1089,7 @@ private fun NowPlayingControlsPanel(
                         Text("${(downloadProgress * 100).toInt()}%", style = MaterialTheme.typography.labelMedium)
                     } else {
                         Icon(
-                            imageVector = if (isDownloaded) Icons.Default.CheckCircle else Icons.Default.Download,
+                            imageVector = if (isDownloaded) XroIcons.CheckCircle else XroIcons.Download,
                             contentDescription = null,
                             tint = if (isDownloaded) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(18.dp)
@@ -1070,10 +1103,9 @@ private fun NowPlayingControlsPanel(
                     onClick = onOpenLyrics,
                     containerColor = Color.Transparent,
                     contentColor = MaterialTheme.colorScheme.onSurface,
-                    shadowElevation = 0.dp,
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
                 ) {
-                    Icon(Icons.Default.Lyrics, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(XroIcons.Lyrics, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(4.dp))
                     Text("Lyrics", style = MaterialTheme.typography.labelMedium)
                 }
@@ -1082,11 +1114,10 @@ private fun NowPlayingControlsPanel(
                     onClick = onOpenQueue,
                     containerColor = Color.Transparent,
                     contentColor = MaterialTheme.colorScheme.onSurface,
-                    shadowElevation = 0.dp,
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
                     modifier = Modifier.testTag("now_playing_queue_button")
                 ) {
-                    Icon(Icons.Default.QueueMusic, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(XroIcons.QueueMusic, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(4.dp))
                     Text("${queue.size}", style = MaterialTheme.typography.labelMedium)
                 }

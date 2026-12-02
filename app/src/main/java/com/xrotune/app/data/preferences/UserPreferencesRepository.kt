@@ -22,7 +22,8 @@ private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(na
 data class UserSettings(
     val preferredContainer: String = "any",          // any, mp4, webm
     val preferredDownloadQuality: String = "high",   // high, medium, low
-    val askDownloadQuality: Boolean = true,
+    val askDownloadQuality: Boolean = false,
+    val amoledBlack: Boolean = false,
     val shuffleEnabled: Boolean = false,
     val repeatMode: Int = 0                          // 0 = off, 1 = all, 2 = one
 )
@@ -38,6 +39,7 @@ class UserPreferencesRepository(private val context: Context) {
         val PREFERRED_CONTAINER = stringPreferencesKey("preferred_container")
         val PREFERRED_DOWNLOAD_QUALITY = stringPreferencesKey("preferred_download_quality")
         val ASK_DOWNLOAD_QUALITY = booleanPreferencesKey("ask_download_quality")
+        val AMOLED_BLACK = booleanPreferencesKey("amoled_black")
         val SHUFFLE_ENABLED = booleanPreferencesKey("shuffle_enabled")
         val REPEAT_MODE = intPreferencesKey("repeat_mode")
     }
@@ -48,6 +50,7 @@ class UserPreferencesRepository(private val context: Context) {
             preferredContainer = prefs[Keys.PREFERRED_CONTAINER] ?: fileSettings.preferredContainer,
             preferredDownloadQuality = prefs[Keys.PREFERRED_DOWNLOAD_QUALITY] ?: fileSettings.preferredDownloadQuality,
             askDownloadQuality = prefs[Keys.ASK_DOWNLOAD_QUALITY] ?: fileSettings.askDownloadQuality,
+            amoledBlack = prefs[Keys.AMOLED_BLACK] ?: false,
             shuffleEnabled = prefs[Keys.SHUFFLE_ENABLED] ?: fileSettings.shuffleEnabled,
             repeatMode = prefs[Keys.REPEAT_MODE] ?: fileSettings.repeatMode
         )
@@ -77,6 +80,10 @@ class UserPreferencesRepository(private val context: Context) {
         updateXroTuneFile { doc ->
             doc.copy(settings = doc.settings.copy(askDownloadQuality = ask))
         }
+    }
+
+    suspend fun setAmoledBlack(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.AMOLED_BLACK] = enabled }
     }
 
     suspend fun setShuffleEnabled(enabled: Boolean) {

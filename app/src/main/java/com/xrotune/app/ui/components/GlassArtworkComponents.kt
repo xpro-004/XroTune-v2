@@ -4,9 +4,13 @@ import android.os.Build
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.Animatable
+import kotlinx.coroutines.launch
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -20,8 +24,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -46,11 +48,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
-import com.xrotune.app.ui.theme.CoralPulse
-import com.xrotune.app.ui.theme.ElectricViolet
-import com.xrotune.app.ui.theme.ObsidianBg
-import com.xrotune.app.ui.theme.TintedSurface
 import com.xrotune.app.ui.util.buildArtworkCandidates
+import com.xrotune.app.ui.theme.Encore
+import com.xrotune.app.ui.components.XroIcons
 
 @Composable
 fun ProgressiveArtworkImage(
@@ -115,17 +115,34 @@ fun AdaptiveFullArtworkFrame(
         label = "artworkPlayScale"
     )
 
+    // Each new track pops the cover in, so the player never swaps artwork statically.
+    val enterScale = remember { Animatable(0.88f) }
+    val enterAlpha = remember { Animatable(0f) }
+    LaunchedEffect(videoId) {
+        enterScale.snapTo(0.88f)
+        enterAlpha.snapTo(0f)
+        launch {
+            enterScale.animateTo(
+                targetValue = 1f,
+                animationSpec = spring(dampingRatio = 0.62f, stiffness = 300f)
+            )
+        }
+        enterAlpha.animateTo(1f, animationSpec = tween(durationMillis = 240))
+    }
+
     val shape = RoundedCornerShape(cornerRadius)
 
     Surface(
         modifier = modifier
             .aspectRatio(smoothAspect, matchHeightConstraintsFirst = false)
             .graphicsLayer {
-                scaleX = playScale
-                scaleY = playScale
+                val combined = playScale * enterScale.value
+                scaleX = combined
+                scaleY = combined
+                alpha = enterAlpha.value
             },
         shape = shape,
-        color = TintedSurface,
+        color = Encore.colors.tinted,
         shadowElevation = if (isPlaying) 22.dp else 10.dp,
         tonalElevation = 0.dp
     ) {
@@ -136,7 +153,7 @@ fun AdaptiveFullArtworkFrame(
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                imageVector = Icons.Default.MusicNote,
+                imageVector = XroIcons.MusicNote,
                 contentDescription = null,
                 modifier = Modifier.size(64.dp),
                 tint = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.5f)
@@ -163,8 +180,8 @@ fun AdaptiveFullArtworkFrame(
                     .background(
                         Brush.verticalGradient(
                             listOf(
-                                ObsidianBg.copy(alpha = 0.40f),
-                                ObsidianBg.copy(alpha = 0.60f)
+                                Encore.colors.base.copy(alpha = 0.40f),
+                                Encore.colors.base.copy(alpha = 0.60f)
                             )
                         )
                     )
@@ -188,85 +205,20 @@ fun AdaptiveFullArtworkFrame(
 }
 
 @Composable
-fun ObsidianGlassCard(
+fun EncoreCard(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(22.dp),
-    borderAccent: Color = MaterialTheme.colorScheme.primary,
-    containerColor: Color = TintedSurface,
-    shadowElevation: Dp = 8.dp,
+    shape: Shape = RoundedCornerShape(6.dp),
+    containerColor: Color = Encore.colors.tinted,
     content: @Composable () -> Unit
 ) {
     Surface(
         modifier = modifier,
         shape = shape,
         color = containerColor,
-        shadowElevation = shadowElevation,
+        shadowElevation = 0.dp,
         tonalElevation = 0.dp,
         content = content
     )
-}
-
-@Composable
-fun AnimatedPlaybackAura(
-    isPlaying: Boolean,
-    modifier: Modifier = Modifier
-) {
-    val transition = rememberInfiniteTransition(label = "playbackAura")
-    val drift by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 7000, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "auraDrift"
-    )
-    val auraStrength by animateFloatAsState(
-        targetValue = if (isPlaying) 1f else 0.45f,
-        animationSpec = tween(durationMillis = 650),
-        label = "auraStrength"
-    )
-
-    Canvas(modifier = modifier.fillMaxSize()) {
-        val w = size.width
-        val h = size.height
-
-        val primaryCenter = Offset(
-            x = w * (0.28f + 0.34f * drift),
-            y = h * (0.24f + 0.10f * (1f - drift))
-        )
-        drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(
-                    ElectricViolet.copy(alpha = 0.32f * auraStrength),
-                    ElectricViolet.copy(alpha = 0.11f * auraStrength),
-                    Color.Transparent
-                ),
-                center = primaryCenter,
-                radius = maxOf(w, h) * 0.62f
-            ),
-            radius = maxOf(w, h) * 0.62f,
-            center = primaryCenter
-        )
-
-        val secondaryCenter = Offset(
-            x = w * (0.76f - 0.30f * drift),
-            y = h * (0.58f + 0.12f * drift)
-        )
-        drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(
-                    CoralPulse.copy(alpha = 0.20f * auraStrength),
-                    CoralPulse.copy(alpha = 0.05f * auraStrength),
-                    Color.Transparent
-                ),
-                center = secondaryCenter,
-                radius = maxOf(w, h) * 0.55f
-            ),
-            radius = maxOf(w, h) * 0.55f,
-            center = secondaryCenter
-        )
-    }
 }
 
 @Composable

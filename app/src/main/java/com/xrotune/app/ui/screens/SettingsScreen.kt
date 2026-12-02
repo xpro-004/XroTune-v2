@@ -8,22 +8,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Api
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.DeleteSweep
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.FileDownload
-import androidx.compose.material.icons.filled.FileUpload
-import androidx.compose.material.icons.filled.FolderSpecial
-import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Storage
-import androidx.compose.material.icons.filled.Terminal
-import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -49,17 +33,10 @@ import com.xrotune.app.ui.components.IosIconButton
 import com.xrotune.app.ui.components.IosPillButton
 import com.xrotune.app.ui.components.IosSurfaceChip
 import com.xrotune.app.ui.components.IosTextField
-import com.xrotune.app.ui.components.ObsidianGlassCard
+import com.xrotune.app.ui.components.EncoreCard
 import com.xrotune.app.ui.components.SoftPulseLoadingIndicator
 import com.xrotune.app.ui.components.StaggeredEnterItem
 import com.xrotune.app.ui.components.iosClickable
-import com.xrotune.app.ui.theme.AmberGold
-import com.xrotune.app.ui.theme.CoralPulse
-import com.xrotune.app.ui.theme.ElectricViolet
-import com.xrotune.app.ui.theme.ErrorCrimson
-import com.xrotune.app.ui.theme.MintSignal
-import com.xrotune.app.ui.theme.TintedSurface
-import com.xrotune.app.ui.theme.TintedSurfaceHigh
 import com.xrotune.app.ui.util.formatByteSize
 import com.xrotune.app.ui.viewmodel.MusicViewModel
 import com.xrotune.app.util.AppLogEntry
@@ -67,6 +44,9 @@ import com.xrotune.app.util.LogLevel
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.xrotune.app.BuildConfig
+import com.xrotune.app.ui.theme.Encore
+import com.xrotune.app.ui.components.XroIcons
 
 @Composable
 fun SettingsScreen(viewModel: MusicViewModel) {
@@ -87,10 +67,10 @@ fun SettingsScreen(viewModel: MusicViewModel) {
     }
 
     val avatarGradients = listOf(
-        ElectricViolet to CoralPulse,
-        CoralPulse to MintSignal,
-        MintSignal to ElectricViolet,
-        MaterialTheme.colorScheme.primaryContainer to ElectricViolet
+        Encore.colors.green to Encore.colors.green,
+        Encore.colors.green to Encore.colors.green,
+        Encore.colors.green to Encore.colors.green,
+        MaterialTheme.colorScheme.primaryContainer to Encore.colors.green
     )
     val activeGradient = avatarGradients[profile.avatarColorIndex.coerceIn(0, avatarGradients.lastIndex)]
 
@@ -192,6 +172,13 @@ fun SettingsScreen(viewModel: MusicViewModel) {
                                     .weight(1f)
                                     .fillMaxHeight()
                             )
+                            AppearanceCard(
+                                settings = settings,
+                                onToggleAmoled = { viewModel.setAmoledBlack(it) },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                            )
                         }
                     }
                 }
@@ -279,6 +266,15 @@ fun SettingsScreen(viewModel: MusicViewModel) {
                     }
                 }
                 item {
+                    StaggeredEnterItem(index = 9) {
+                        AppearanceCard(
+                            settings = settings,
+                            onToggleAmoled = { viewModel.setAmoledBlack(it) },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+                item {
                     StaggeredEnterItem(index = 4) {
                         ServerDocsAndLogsCard(
                             health = viewModel.healthInfo,
@@ -330,7 +326,7 @@ fun SettingsScreen(viewModel: MusicViewModel) {
 
         AlertDialog(
             onDismissRequest = { showEditProfileDialog = false },
-            containerColor = TintedSurface,
+            containerColor = Encore.colors.tinted,
             title = { Text("Edit XroTune Profile") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -368,7 +364,6 @@ fun SettingsScreen(viewModel: MusicViewModel) {
                             Surface(
                                 shape = CircleShape,
                                 color = Color.Transparent,
-                                shadowElevation = if (selected) 8.dp else 2.dp,
                                 modifier = Modifier
                                     .size(38.dp)
                                     .iosClickable(scaleDown = 0.9f) { colorIndex = idx }
@@ -382,7 +377,7 @@ fun SettingsScreen(viewModel: MusicViewModel) {
                                 ) {
                                     if (selected) {
                                         Icon(
-                                            imageVector = Icons.Default.Check,
+                                            imageVector = XroIcons.Check,
                                             contentDescription = "Selected",
                                             tint = MaterialTheme.colorScheme.onPrimary,
                                             modifier = Modifier.size(18.dp)
@@ -406,7 +401,7 @@ fun SettingsScreen(viewModel: MusicViewModel) {
                         showEditProfileDialog = false
                     },
                     enabled = nameInput.isNotBlank(),
-                    shape = RoundedCornerShape(14.dp)
+                    shape = RoundedCornerShape(16.dp)
                 ) {
                     Text("Save to .xrotune")
                 }
@@ -416,7 +411,6 @@ fun SettingsScreen(viewModel: MusicViewModel) {
                     onClick = { showEditProfileDialog = false },
                     containerColor = Color.Transparent,
                     contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    shadowElevation = 0.dp
                 ) {
                     Text("Cancel")
                 }
@@ -438,10 +432,9 @@ private fun ServerDocsAndLogsCard(
     onOpenDocs: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    ObsidianGlassCard(
+    EncoreCard(
         modifier = modifier,
-        shape = RoundedCornerShape(22.dp),
-        shadowElevation = 8.dp
+        shape = RoundedCornerShape(16.dp),
     ) {
         Column(
             modifier = Modifier
@@ -454,7 +447,7 @@ private fun ServerDocsAndLogsCard(
                     modifier = Modifier
                         .size(10.dp)
                         .clip(CircleShape)
-                        .background(if (isServiceReachable) MintSignal else CoralPulse)
+                        .background(if (isServiceReachable) Encore.colors.green else Encore.colors.green)
                 )
                 Spacer(modifier = Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
@@ -476,7 +469,7 @@ private fun ServerDocsAndLogsCard(
                         SoftPulseLoadingIndicator(size = 18.dp)
                     } else {
                         Icon(
-                            imageVector = Icons.Default.Refresh,
+                            imageVector = XroIcons.Refresh,
                             contentDescription = "Refresh Server Health & /api/doc"
                         )
                     }
@@ -488,8 +481,8 @@ private fun ServerDocsAndLogsCard(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = TintedSurfaceHigh.copy(alpha = 0.8f),
+                    shape = RoundedCornerShape(16.dp),
+                    color = Encore.colors.contrasting.copy(alpha = 0.8f),
                     modifier = Modifier.weight(1f)
                 ) {
                     Column(modifier = Modifier.padding(10.dp)) {
@@ -510,8 +503,8 @@ private fun ServerDocsAndLogsCard(
                     }
                 }
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = TintedSurfaceHigh.copy(alpha = 0.8f),
+                    shape = RoundedCornerShape(16.dp),
+                    color = Encore.colors.contrasting.copy(alpha = 0.8f),
                     modifier = Modifier.weight(1f)
                 ) {
                     Column(modifier = Modifier.padding(10.dp)) {
@@ -525,7 +518,7 @@ private fun ServerDocsAndLogsCard(
                                 if (errorCount > 0) " ($errorCount err)" else "",
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.SemiBold,
-                            color = if (errorCount > 0) CoralPulse else MaterialTheme.colorScheme.onSurface,
+                            color = if (errorCount > 0) Encore.colors.green else MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -538,27 +531,25 @@ private fun ServerDocsAndLogsCard(
                     onClick = onOpenLogs,
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
-                    shadowElevation = 6.dp,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
                         .weight(1f)
                         .testTag("open_live_logs_button")
                 ) {
-                    Icon(Icons.Default.Terminal, contentDescription = null, modifier = Modifier.size(17.dp))
+                    Icon(XroIcons.Terminal, contentDescription = null, modifier = Modifier.size(17.dp))
                     Spacer(modifier = Modifier.width(6.dp))
                     Text("Live Logs", fontWeight = FontWeight.SemiBold)
                 }
                 IosPillButton(
                     onClick = onOpenDocs,
-                    containerColor = TintedSurfaceHigh,
+                    containerColor = Encore.colors.contrasting,
                     contentColor = MaterialTheme.colorScheme.onSurface,
-                    shadowElevation = 3.dp,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
                         .weight(1f)
                         .testTag("open_api_doc_button")
                 ) {
-                    Icon(Icons.Default.Api, contentDescription = null, modifier = Modifier.size(17.dp))
+                    Icon(XroIcons.Api, contentDescription = null, modifier = Modifier.size(17.dp))
                     Spacer(modifier = Modifier.width(6.dp))
                     Text("View /api/doc", fontWeight = FontWeight.Medium)
                 }
@@ -592,7 +583,7 @@ private fun DiagnosticsAndApiDocSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = TintedSurface
+        containerColor = Encore.colors.tinted
     ) {
         Column(
             modifier = Modifier
@@ -619,20 +610,20 @@ private fun DiagnosticsAndApiDocSheet(
                             h?.host?.let { append(" • $it") }
                         },
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (viewModel.isServiceReachable) MintSignal else CoralPulse
+                        color = if (viewModel.isServiceReachable) Encore.colors.green else Encore.colors.green
                     )
                 }
                 IosIconButton(
                     onClick = { viewModel.refreshHealthAndDocs() },
                     size = 40.dp
                 ) {
-                    Icon(Icons.Default.Refresh, contentDescription = "Refresh")
+                    Icon(XroIcons.Refresh, contentDescription = "Refresh")
                 }
                 IosIconButton(
                     onClick = onDismiss,
                     size = 40.dp
                 ) {
-                    Icon(Icons.Default.Close, contentDescription = "Close")
+                    Icon(XroIcons.Close, contentDescription = "Close")
                 }
             }
 
@@ -679,24 +670,24 @@ private fun DiagnosticsAndApiDocSheet(
                                 clipboard.setText(AnnotatedString(viewModel.getFormattedLogs()))
                                 viewModel.showMessage("Copied ${logs.size} logs to clipboard")
                             },
-                            containerColor = TintedSurfaceHigh,
+                            containerColor = Encore.colors.contrasting,
                             size = 38.dp
                         ) {
                             Icon(
-                                imageVector = Icons.Default.ContentCopy,
+                                imageVector = XroIcons.ContentCopy,
                                 contentDescription = "Copy Logs",
                                 modifier = Modifier.size(18.dp)
                             )
                         }
                         IosIconButton(
                             onClick = { viewModel.clearLogs() },
-                            containerColor = TintedSurfaceHigh,
+                            containerColor = Encore.colors.contrasting,
                             size = 38.dp
                         ) {
                             Icon(
-                                imageVector = Icons.Default.DeleteSweep,
+                                imageVector = XroIcons.DeleteSweep,
                                 contentDescription = "Clear Logs",
-                                tint = CoralPulse,
+                                tint = Encore.colors.green,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -704,8 +695,8 @@ private fun DiagnosticsAndApiDocSheet(
                 }
 
                 if (filteredLogs.isEmpty()) {
-                    ObsidianGlassCard(
-                        containerColor = TintedSurfaceHigh.copy(alpha = 0.7f),
+                    EncoreCard(
+                        containerColor = Encore.colors.contrasting.copy(alpha = 0.7f),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
@@ -724,16 +715,15 @@ private fun DiagnosticsAndApiDocSheet(
                     ) {
                         items(filteredLogs, key = { it.id }) { entry ->
                             val badgeColor = when (entry.level) {
-                                LogLevel.ERROR -> ErrorCrimson
-                                LogLevel.WARN -> AmberGold
-                                LogLevel.PLAYBACK -> ElectricViolet
-                                LogLevel.API -> MintSignal
+                                LogLevel.ERROR -> Encore.colors.error
+                                LogLevel.WARN -> Encore.colors.warning
+                                LogLevel.PLAYBACK -> Encore.colors.green
+                                LogLevel.API -> Encore.colors.green
                                 LogLevel.INFO -> MaterialTheme.colorScheme.primary
                             }
                             Surface(
-                                shape = RoundedCornerShape(14.dp),
-                                color = TintedSurfaceHigh.copy(alpha = 0.72f),
-                                shadowElevation = 2.dp,
+                                shape = RoundedCornerShape(16.dp),
+                                color = Encore.colors.contrasting.copy(alpha = 0.72f),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Column(
@@ -751,7 +741,7 @@ private fun DiagnosticsAndApiDocSheet(
                                         ) {
                                             Box(
                                                 modifier = Modifier
-                                                    .clip(RoundedCornerShape(6.dp))
+                                                    .clip(RoundedCornerShape(4.dp))
                                                     .background(badgeColor.copy(alpha = 0.22f))
                                                     .padding(horizontal = 6.dp, vertical = 2.dp)
                                             ) {
@@ -810,7 +800,7 @@ private fun DiagnosticsAndApiDocSheet(
                         }
                     }
                     viewModel.apiDocError != null && doc == null -> {
-                        ObsidianGlassCard(
+                        EncoreCard(
                             containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f),
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -833,7 +823,7 @@ private fun DiagnosticsAndApiDocSheet(
                                 item {
                                     Surface(
                                         shape = RoundedCornerShape(16.dp),
-                                        color = TintedSurfaceHigh.copy(alpha = 0.72f),
+                                        color = Encore.colors.contrasting.copy(alpha = 0.72f),
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
                                         Column(
@@ -861,8 +851,7 @@ private fun DiagnosticsAndApiDocSheet(
                             items(doc.routes.orEmpty()) { route ->
                                 Surface(
                                     shape = RoundedCornerShape(16.dp),
-                                    color = TintedSurfaceHigh.copy(alpha = 0.8f),
-                                    shadowElevation = 2.dp,
+                                    color = Encore.colors.contrasting.copy(alpha = 0.8f),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Column(
@@ -875,15 +864,15 @@ private fun DiagnosticsAndApiDocSheet(
                                         ) {
                                             Box(
                                                 modifier = Modifier
-                                                    .clip(RoundedCornerShape(6.dp))
-                                                    .background(MintSignal.copy(alpha = 0.2f))
+                                                    .clip(RoundedCornerShape(4.dp))
+                                                    .background(Encore.colors.green.copy(alpha = 0.2f))
                                                     .padding(horizontal = 6.dp, vertical = 2.dp)
                                             ) {
                                                 Text(
                                                     text = route.method ?: "GET",
                                                     style = MaterialTheme.typography.labelSmall,
                                                     fontWeight = FontWeight.Bold,
-                                                    color = MintSignal
+                                                    color = Encore.colors.green
                                                 )
                                             }
                                             Text(
@@ -946,10 +935,9 @@ private fun UserProfileCard(
     onEditClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    ObsidianGlassCard(
+    EncoreCard(
         modifier = modifier,
-        shape = RoundedCornerShape(22.dp),
-        shadowElevation = 8.dp
+        shape = RoundedCornerShape(16.dp),
     ) {
         Row(
             modifier = Modifier
@@ -960,7 +948,6 @@ private fun UserProfileCard(
             Surface(
                 shape = CircleShape,
                 color = Color.Transparent,
-                shadowElevation = 8.dp
             ) {
                 Box(
                     modifier = Modifier
@@ -1003,12 +990,12 @@ private fun UserProfileCard(
             Spacer(modifier = Modifier.width(8.dp))
             IosIconButton(
                 onClick = onEditClick,
-                containerColor = TintedSurfaceHigh,
+                containerColor = Encore.colors.contrasting,
                 size = 42.dp,
                 modifier = Modifier.testTag("edit_profile_button")
             ) {
                 Icon(
-                    imageVector = Icons.Default.Edit,
+                    imageVector = XroIcons.Edit,
                     contentDescription = "Edit Profile"
                 )
             }
@@ -1024,10 +1011,9 @@ private fun XroTuneDeviceFileCard(
     onImport: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    ObsidianGlassCard(
+    EncoreCard(
         modifier = modifier,
-        shape = RoundedCornerShape(22.dp),
-        shadowElevation = 8.dp
+        shape = RoundedCornerShape(16.dp),
     ) {
         Column(
             modifier = Modifier
@@ -1037,7 +1023,7 @@ private fun XroTuneDeviceFileCard(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
-                    imageVector = Icons.Default.FolderSpecial,
+                    imageVector = XroIcons.FolderSpecial,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary
                 )
@@ -1051,7 +1037,7 @@ private fun XroTuneDeviceFileCard(
                     Text(
                         text = "Synced (${formatByteSize(xroTuneSizeBytes)}) • Updated $updatedTimeText",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MintSignal
+                        color = Encore.colors.green
                     )
                 }
             }
@@ -1064,29 +1050,27 @@ private fun XroTuneDeviceFileCard(
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 IosPillButton(
                     onClick = onExport,
-                    containerColor = TintedSurfaceHigh,
+                    containerColor = Encore.colors.contrasting,
                     contentColor = MaterialTheme.colorScheme.onSurface,
-                    shadowElevation = 3.dp,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
                         .weight(1f)
                         .testTag("export_xrotune_button")
                 ) {
-                    Icon(Icons.Default.FileUpload, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Icon(XroIcons.FileUpload, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
                     Text("Export")
                 }
                 IosPillButton(
                     onClick = onImport,
-                    containerColor = TintedSurfaceHigh,
+                    containerColor = Encore.colors.contrasting,
                     contentColor = MaterialTheme.colorScheme.onSurface,
-                    shadowElevation = 3.dp,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
                         .weight(1f)
                         .testTag("import_xrotune_button")
                 ) {
-                    Icon(Icons.Default.FileDownload, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Icon(XroIcons.FileDownload, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
                     Text("Import")
                 }
@@ -1103,10 +1087,9 @@ private fun DownloadQualityCard(
     onToggleAskQuality: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    ObsidianGlassCard(
+    EncoreCard(
         modifier = modifier,
-        shape = RoundedCornerShape(22.dp),
-        shadowElevation = 8.dp
+        shape = RoundedCornerShape(16.dp),
     ) {
         Column(
             modifier = Modifier
@@ -1115,7 +1098,7 @@ private fun DownloadQualityCard(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Download, contentDescription = null, tint = MintSignal)
+                Icon(XroIcons.Download, contentDescription = null, tint = Encore.colors.green)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = "Download Quality",
@@ -1155,7 +1138,7 @@ private fun DownloadQualityCard(
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Text(
-                        text = "Prompt for bitrate & size before saving offline",
+                        text = "Off: downloads instantly with your last picked quality",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -1178,10 +1161,9 @@ private fun StreamingFormatCard(
     onSelectContainer: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    ObsidianGlassCard(
+    EncoreCard(
         modifier = modifier,
-        shape = RoundedCornerShape(22.dp),
-        shadowElevation = 8.dp
+        shape = RoundedCornerShape(16.dp),
     ) {
         Column(
             modifier = Modifier
@@ -1190,7 +1172,7 @@ private fun StreamingFormatCard(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Tune, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Icon(XroIcons.Tune, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = "Preferred Streaming Format",
@@ -1226,10 +1208,9 @@ private fun OfflineStorageCard(
     onClearAll: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    ObsidianGlassCard(
+    EncoreCard(
         modifier = modifier,
-        shape = RoundedCornerShape(22.dp),
-        shadowElevation = 8.dp
+        shape = RoundedCornerShape(16.dp),
     ) {
         Row(
             modifier = Modifier
@@ -1237,7 +1218,7 @@ private fun OfflineStorageCard(
                 .padding(18.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(Icons.Default.Storage, contentDescription = null, tint = CoralPulse)
+            Icon(XroIcons.Storage, contentDescription = null, tint = Encore.colors.green)
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -1256,11 +1237,10 @@ private fun OfflineStorageCard(
                     onClick = onClearAll,
                     containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.45f),
                     contentColor = MaterialTheme.colorScheme.error,
-                    shadowElevation = 2.dp,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(16.dp),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
                 ) {
-                    Icon(Icons.Default.DeleteSweep, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Icon(XroIcons.DeleteSweep, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
                     Text("Clear", style = MaterialTheme.typography.labelLarge)
                 }
@@ -1273,10 +1253,9 @@ private fun OfflineStorageCard(
 private fun AboutXroTuneCard(
     modifier: Modifier = Modifier
 ) {
-    ObsidianGlassCard(
+    EncoreCard(
         modifier = modifier,
-        shape = RoundedCornerShape(22.dp),
-        shadowElevation = 8.dp
+        shape = RoundedCornerShape(16.dp),
     ) {
         Column(
             modifier = Modifier
@@ -1288,12 +1267,12 @@ private fun AboutXroTuneCard(
                 Box(
                     modifier = Modifier
                         .size(32.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(Brush.linearGradient(listOf(ElectricViolet, CoralPulse))),
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(Encore.colors.green),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Default.GraphicEq,
+                        imageVector = XroIcons.GraphicEq,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier.size(18.dp)
@@ -1307,10 +1286,51 @@ private fun AboutXroTuneCard(
                 )
             }
             Text(
-                text = "Version 1.0.0\nStream live music in the background, explore YouTube Music shelves, view lyrics & radio mixes, inspect /api/doc telemetry, and back up your settings in .xrotune.",
+                text = "Version ${BuildConfig.VERSION_NAME}\nStream live music in the background, explore YouTube Music shelves, view lyrics & radio mixes, inspect /api/doc telemetry, and back up your settings in .xrotune.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+        }
+    }
+}
+
+@Composable
+private fun AppearanceCard(
+    settings: UserSettings,
+    onToggleAmoled: (Boolean) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    EncoreCard(modifier = modifier, shape = RoundedCornerShape(16.dp)) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = "Appearance",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Pure Black + Orange", style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        text = "Fixed AMOLED black theme with warm orange accent",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                // Theme is forced pure black — switch kept for preference storage compatibility
+                Switch(
+                    checked = true,
+                    onCheckedChange = { onToggleAmoled(true) },
+                    enabled = false,
+                    modifier = Modifier.testTag("amoled_switch")
+                )
+            }
         }
     }
 }

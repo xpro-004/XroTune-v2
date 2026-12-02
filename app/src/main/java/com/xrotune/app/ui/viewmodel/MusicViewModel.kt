@@ -199,10 +199,21 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
                 shuffle = initial.shuffleEnabled,
                 repeat = RepeatMode.entries.getOrElse(initial.repeatMode) { RepeatMode.OFF }
             )
+            // Stagger network calls so a cold Render backend is not hit by 4 parallel requests
             launch { refreshHealthAndDocs() }
-            launch { loadMusicHomeAndTrending() }
-            launch { loadHomeFeed(homeFeedQuery) }
-            launch { performSearch(query = "top hits", type = searchType) }
+            launch {
+                kotlinx.coroutines.delay(350)
+                loadMusicHomeAndTrending()
+            }
+            launch {
+                kotlinx.coroutines.delay(700)
+                loadHomeFeed(homeFeedQuery)
+            }
+            // Defer generic "top hits" search — only needed as a soft seed for Search tab
+            launch {
+                kotlinx.coroutines.delay(1200)
+                performSearch(query = "top hits", type = searchType)
+            }
         }
     }
 
@@ -289,6 +300,10 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setAskDownloadQuality(ask: Boolean) {
         viewModelScope.launch { prefsRepo.setAskDownloadQuality(ask) }
+    }
+
+    fun setAmoledBlack(enabled: Boolean) {
+        viewModelScope.launch { prefsRepo.setAmoledBlack(enabled) }
     }
 
     fun updateUserProfile(
@@ -692,7 +707,10 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
         val videoId = song.videoId ?: return
         if (downloadProgress.containsKey(videoId)) return
         val currentSettings = userSettings.value
-        if (!currentSettings.askDownloadQuality) {
+        // Standard behaviour: choose once, then stay quiet. The picker still appears for
+        // the first ever download so the quality choice is explicit, never silent.
+        val hasAnyDownload = downloadedSongs.value.isNotEmpty() || downloadProgress.isNotEmpty()
+        if (!currentSettings.askDownloadQuality && hasAnyDownload) {
             downloadTrackOffline(
                 song = song,
                 qualityTier = currentSettings.preferredDownloadQuality,
