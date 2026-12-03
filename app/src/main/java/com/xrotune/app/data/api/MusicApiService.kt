@@ -10,6 +10,7 @@ import com.xrotune.app.data.model.MusicSearchResponse
 import com.xrotune.app.data.model.MusicShelvesResponse
 import com.xrotune.app.data.model.MusicSongResponse
 import com.xrotune.app.data.model.MusicTrackListResponse
+import com.xrotune.app.data.model.RemotePlaylistResponse
 import com.xrotune.app.data.model.SearchResponse
 import okhttp3.ResponseBody
 import retrofit2.Response
@@ -56,6 +57,12 @@ interface MusicApiService {
     ): Response<ResponseBody>
 
     // ==================== /api/music/* ====================
+
+    @GET("api/playlist")
+    suspend fun getPlaylist(
+        @Query("list") listId: String,
+        @Query(value = "continuation", encoded = true) continuation: String? = null
+    ): RemotePlaylistResponse
 
     @GET("api/music/home")
     suspend fun getMusicHome(): MusicShelvesResponse

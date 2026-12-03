@@ -44,7 +44,7 @@ fun MusicShelfItemCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(106.dp)
+                    .heightIn(min = 106.dp)
                     .clip(if (isArtist) CircleShape else RoundedCornerShape(16.dp))
                     .background(MaterialTheme.colorScheme.background),
                 contentAlignment = Alignment.Center
@@ -239,12 +239,16 @@ fun MusicCollectionSheet(
                 }
             }
 
+            if (target is CollectionTarget.RemotePlaylist) {
+                PlaylistDownloadRow(viewModel = viewModel, playlistId = target.playlistId)
+            }
+
             when {
                 viewModel.isLoadingCollection -> {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(220.dp),
+                            .heightIn(min = 220.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         SoftPulseLoadingIndicator(size = 32.dp)
@@ -350,6 +354,68 @@ fun MusicCollectionSheet(
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * "Download all" for a remote playlist: fetches every page, skips what is already on disk
+ * and reports progress while it runs.
+ */
+@Composable
+private fun PlaylistDownloadRow(viewModel: MusicViewModel, playlistId: String) {
+    val state = viewModel.playlistDownloadState
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        if (state == null || !state.running) {
+            IosPillButton(
+                onClick = { viewModel.downloadWholePlaylist(playlistId) },
+                containerColor = Encore.colors.contrasting,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f)
+            ) {
+                Icon(XroIcons.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = if (state == null) "Download all" else
+                        "Done ${state.done}/${state.total} \u00b7 ${state.failed} failed",
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+        } else {
+            Column(modifier = Modifier.weight(1f)) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(6.dp)
+                        .clip(RoundedCornerShape(3.dp))
+                        .background(Encore.colors.contrasting)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(
+                                ((state.done + state.failed).toFloat() / state.total.coerceAtLeast(1))
+                                    .coerceIn(0f, 1f)
+                            )
+                            .fillMaxHeight()
+                            .background(MaterialTheme.colorScheme.primary)
+                    )
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = "${state.done + state.failed}/${state.total} \u00b7 ${state.skipped} already offline",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            IosPillButton(
+                onClick = { viewModel.cancelPlaylistDownload() },
+                containerColor = Encore.colors.contrasting,
+                contentColor = MaterialTheme.colorScheme.onSurface
+            ) { Text("Cancel") }
         }
     }
 }

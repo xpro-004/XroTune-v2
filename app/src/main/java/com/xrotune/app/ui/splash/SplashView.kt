@@ -22,15 +22,15 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * Cinematic 3000ms brand intro driven by a single clock:
+ * Cinematic 6000ms brand intro driven by a single clock. No audio of any kind.
  *
- *   0.00-0.40  particles wake in the dark, camera pushes in
- *   0.40-0.90  two emerald streaks converge with liquid trails
- *   0.90-1.45  impact flash, the X forms, a light sweep crosses it
- *   1.45-1.90  sound-wave rings pulse on a fixed visual rhythm
- *   1.90-2.40  wordmark letters and tagline reveal
- *   2.40-2.72  brand hold with a slow float
- *   2.72-3.00  emerald iris fills the screen and opens onto home
+ *   0.00-1.00  particles wake in the dark, camera pushes in
+ *   1.00-2.00  two emerald streaks converge with liquid trails
+ *   2.00-3.50  impact flash, the X forms, a light sweep crosses it
+ *   3.50-5.00  sound-wave rings pulse on a fixed visual rhythm
+ *   3.90-5.00  wordmark letters and tagline reveal
+ *   5.00-5.40  brand hold with a slow float
+ *   5.40-6.00  emerald iris fills the screen and opens onto home
  *
  * Geometry lives in a 1254x1254 design space and is scaled to the view, so the logo keeps
  * its proportions on any density or aspect ratio. Paths, paints and particle buffers are
@@ -43,6 +43,9 @@ class SplashView @JvmOverloads constructor(
 ) : View(context, attrs, defStyleAttr) {
 
     private var timeSec = 0f
+
+    /** Converts a timeline fraction into the absolute seconds this view animates in. */
+    private fun at(fraction: Float): Float = fraction * SplashTimeline.DURATION_MS / 1000f
     private var cancelled = false
     private var onFinished: (() -> Unit)? = null
 
@@ -270,18 +273,18 @@ class SplashView @JvmOverloads constructor(
 
     /** Scene 1: the volumetric source that everything else lights against. */
     private fun drawAmbientGlow(canvas: Canvas) {
-        val fadeIn = clamp01(timeSec / 0.9f)
+        val fadeIn = clamp01(timeSec / 1.0f)
         val breathe = 0.72f + 0.28f * sin(timeSec * 1.9f)
-        val out = 1f - clamp01((timeSec - 2.55f) / 0.25f)
+        val out = 1f - clamp01((timeSec - at(SplashTimeline.FILL_START)) / 0.35f)
         glowPaint.alpha = (110 * fadeIn * breathe * out).toInt().coerceIn(0, 255)
         canvas.drawCircle(CX, CY, R_LOGO * 1.55f, glowPaint)
     }
 
     /** Scenes 1-3: particles drift up, then get pulled into the impact point. */
     private fun drawParticles(canvas: Canvas) {
-        val appear = clamp01(timeSec / 0.55f)
-        val pull = smoothstep(0.35f, 0.92f, timeSec)
-        val fade = 1f - smoothstep(1.00f, 1.55f, timeSec)
+        val appear = clamp01(timeSec / 1.0f)
+        val pull = smoothstep(0.7f, at(SplashTimeline.IMPACT), timeSec)
+        val fade = 1f - smoothstep(at(SplashTimeline.IMPACT), at(SplashTimeline.IMPACT) + 0.8f, timeSec)
         if (appear <= 0f || fade <= 0f) return
 
         val w = width.toFloat()
@@ -313,7 +316,7 @@ class SplashView @JvmOverloads constructor(
         )
         if (p <= 0f) return
         val e = easeInOutCubic(p)
-        val fade = 1f - clamp01((timeSec - SplashTimeline.IMPACT) / 0.30f)
+        val fade = 1f - clamp01((timeSec - SplashTimeline.IMPACT) / 0.50f)
         if (fade <= 0f) return
 
         drawStreak(canvas, CX - 780f, CY - 540f, e, fade)
@@ -345,7 +348,7 @@ class SplashView @JvmOverloads constructor(
 
     /** Scene 3: the controlled flash and shockwave at the convergence point. */
     private fun drawImpact(canvas: Canvas) {
-        val p = clamp01((timeSec - SplashTimeline.IMPACT) / 0.42f)
+        val p = clamp01((timeSec - SplashTimeline.IMPACT) / 0.75f)
         if (p <= 0f || p >= 1f) return
         flashPaint.alpha = ((1f - p) * (1f - p) * 235f).toInt().coerceIn(0, 255)
         canvas.drawCircle(CX, CY, 380f + 260f * easeOutCubic(p), flashPaint)
@@ -358,12 +361,12 @@ class SplashView @JvmOverloads constructor(
     /** Scene 3: the X forms out of the energy and takes a light sweep. */
     private fun drawLogo(canvas: Canvas) {
         if (timeSec < SplashTimeline.IMPACT) return
-        val form = clamp01((timeSec - SplashTimeline.IMPACT) / 0.34f)
+        val form = clamp01((timeSec - SplashTimeline.IMPACT) / 1.20f)
         if (form <= 0f) return
 
         // The long stroke is wiped in, the wedges pop a beat later.
-        val wipe = easeOutCubic(clamp01((timeSec - SplashTimeline.IMPACT) / 0.26f))
-        val wedge = backOut(clamp01((timeSec - SplashTimeline.IMPACT - 0.14f) / 0.26f))
+        val wipe = easeOutCubic(clamp01((timeSec - SplashTimeline.IMPACT) / 0.90f))
+        val wedge = backOut(clamp01((timeSec - SplashTimeline.IMPACT - 0.45f) / 0.90f))
         val settle = 0.94f + 0.06f * backOut(form)
         val float = sin(timeSec * 1.5f) * 2.4f
 
@@ -399,7 +402,7 @@ class SplashView @JvmOverloads constructor(
         }
 
         // Cinematic light sweep across the mark once it is solid.
-        val sweep = clamp01((timeSec - 1.12f) / 0.42f)
+        val sweep = clamp01((timeSec - at(0.54f)) / 0.55f)
         if (sweep > 0f && sweep < 1f) {
             canvas.save()
             canvas.clipPath(logoPath)
@@ -424,7 +427,7 @@ class SplashView @JvmOverloads constructor(
         val beat = 0.5f + 0.5f * sin((timeSec - SplashTimeline.RINGS_START) * 2f * PI.toFloat() * 2.3f)
 
         for (i in 0 until RING_COUNT) {
-            val stagger = clamp01((p - i * 0.11f) / 0.55f)
+            val stagger = clamp01((p - i * 0.09f) / 0.75f)
             if (stagger <= 0f) continue
             val radius = R_LOGO * (0.60f + i * 0.155f) + 26f * beat + 34f * stagger
             ringPaint.strokeWidth = 5f - i * 0.8f
@@ -439,7 +442,7 @@ class SplashView @JvmOverloads constructor(
         if (timeSec < start) return
 
         val baseline = CY + 400f
-        val line = easeOutCubic(clamp01((timeSec - start) / 0.24f))
+        val line = easeOutCubic(clamp01((timeSec - start) / 0.35f))
         if (line > 0f) {
             linePaint.alpha = (120 * line).toInt().coerceIn(0, 255)
             val half = 88f * line
@@ -452,7 +455,7 @@ class SplashView @JvmOverloads constructor(
 
         var x = CX - total * 0.5f
         for (i in WORDMARK.indices) {
-            val lp = easeOutCubic(clamp01((timeSec - start - 0.04f - i * 0.032f) / 0.30f))
+            val lp = easeOutCubic(clamp01((timeSec - start - 0.05f - i * 0.035f) / 0.45f))
             if (lp > 0f) {
                 wordPaint.alpha = (255 * lp).toInt().coerceIn(0, 255)
                 canvas.drawText(WORDMARK, i, i + 1, x, baseline + (1f - lp) * 24f, wordPaint)
@@ -460,7 +463,7 @@ class SplashView @JvmOverloads constructor(
             x += wordPaint.measureText(WORDMARK, i, i + 1) + TRACKING
         }
 
-        val sweep = clamp01((timeSec - 2.10f) / 0.40f)
+        val sweep = clamp01((timeSec - at(0.77f)) / 0.55f)
         if (sweep > 0f && sweep < 1f) {
             canvas.save()
             clipPath.reset()
@@ -473,7 +476,7 @@ class SplashView @JvmOverloads constructor(
             canvas.restore()
         }
 
-        val tag = easeOutCubic(clamp01((timeSec - start - 0.34f) / 0.34f))
+        val tag = easeOutCubic(clamp01((timeSec - start - 0.50f) / 0.45f))
         if (tag > 0f) {
             tagPaint.alpha = (200 * tag).toInt().coerceIn(0, 255)
             val tagWidth = tagPaint.measureText(TAGLINE)

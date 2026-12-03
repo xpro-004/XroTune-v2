@@ -25,6 +25,7 @@ import com.xrotune.app.data.model.SearchResultItem
 import com.xrotune.app.data.preferences.UserPreferencesRepository
 import com.xrotune.app.data.preferences.UserSettings
 import com.xrotune.app.data.repository.MusicRepository
+import com.xrotune.app.data.util.MediaIds
 import com.xrotune.app.player.MusicPlayerManager
 import com.xrotune.app.player.RepeatMode
 import com.xrotune.app.ui.util.toSearchResultItem
@@ -37,6 +38,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 sealed class CollectionTarget {
@@ -388,10 +390,14 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
     fun submitSearchOrUrl() {
         searchDebounceJob?.cancel()
         val trimmed = searchQuery.trim()
-        if (repository.looksLikeMediaUrlOrId(trimmed)) {
-            openFormatInspector(trimmed)
-        } else {
-            performSearch(query = trimmed, type = searchType)
+        val parsed = MediaIds.parse(trimmed)
+        when {
+            // A watch link wins over its list= context: the user asked for that track.
+            parsed.videoId != null -> openFormatInspector(trimmed)
+            parsed.playlistId != null ->
+                openCollection(CollectionTarget.RemotePlaylist(parsed.playlistId, "Playlist"))
+            repository.looksLikeMediaUrlOrId(trimmed) -> openFormatInspector(trimmed)
+            else -> performSearch(query = trimmed, type = searchType)
         }
     }
 
@@ -535,7 +541,10 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
                         }
                 }
                 is CollectionTarget.RemotePlaylist -> {
-                    repository.getMusicPlaylist(target.playlistId)
+                    // /api/music/playlist 404s on RD... mixes, so fall back to /api/playlist.
+                    val primary = repository.getMusicPlaylist(target.playlistId)
+                    val loaded = if (primary.isSuccess) primary else repository.getRemotePlaylist(target.playlistId)
+                    loaded
                         .onSuccess { plResp ->
                             collectionHeader = plResp.header
                             collectionTracks = plResp.items.orEmpty()
@@ -575,7 +584,10 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
             isLoadingMoreCollection = true
             val res = when (target) {
                 is CollectionTarget.Artist -> repository.getMusicArtistSongs(target.browseId, token)
-                is CollectionTarget.RemotePlaylist -> repository.getMusicPlaylist(target.playlistId, token)
+                is CollectionTarget.RemotePlaylist -> {
+                    val primary = repository.getMusicPlaylist(target.playlistId, token)
+                    if (primary.isSuccess) primary else repository.getRemotePlaylist(target.playlistId, token)
+                }
                 is CollectionTarget.Album -> Result.failure(Exception("No pagination for albums"))
             }
             res.onSuccess { resp ->
@@ -795,6 +807,84 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    data class PlaylistDownloadState(
+        val total: Int = 0,
+        val done: Int = 0,
+        val failed: Int = 0,
+        val skipped: Int = 0,
+        val running: Boolean = false
+    )
+
+    var playlistDownloadState by mutableStateOf<PlaylistDownloadState?>(null)
+        private set
+
+    private var playlistDownloadJob: Job? = null
+
+    /**
+     * Saves every track of a playlist, in order, one at a time. The backend is a single
+     * Render instance, so parallel pulls would only queue on its side; tracks already on
+     * disk are skipped instead of re-downloaded.
+     */
+    fun downloadWholePlaylist(playlistId: String) {
+        if (playlistDownloadJob?.isActive == true) return
+        playlistDownloadJob = viewModelScope.launch {
+            val collected = mutableListOf<MusicItem>()
+            var token: String? = null
+            var pages = 0
+            while (pages++ < MAX_PLAYLIST_PAGES && collected.size < MAX_PLAYLIST_TRACKS) {
+                val page = repository.getMusicPlaylist(playlistId, token)
+                    .let { if (it.isSuccess) it else repository.getRemotePlaylist(playlistId, token) }
+                val body = page.getOrElse { err ->
+                    statusMessage = "Playlist download: ${err.message}"
+                    playlistDownloadState = null
+                    return@launch
+                }
+                collected += body.items.orEmpty()
+                token = body.continuation
+                if (token == null) break
+            }
+
+            val unique = collected
+                .filter { !it.videoId.isNullOrBlank() }
+                .distinctBy { it.videoId!!.trim() }
+                .take(MAX_PLAYLIST_TRACKS)
+            val existing = downloadedSongs.value.map { it.videoId }.toSet()
+            val queue = unique.filter { it.videoId!!.trim() !in existing }
+            val skipped = unique.size - queue.size
+
+            playlistDownloadState = PlaylistDownloadState(
+                total = unique.size, skipped = skipped, running = true
+            )
+            var done = 0
+            var failed = 0
+            for (item in queue) {
+                if (!isActive) break
+                val song = item.toSearchResultItem()
+                val res = repository.downloadTrackOffline(
+                    song = song,
+                    qualityTier = userSettings.value.preferredDownloadQuality,
+                    preferredContainer = userSettings.value.preferredContainer
+                ) { progress -> song.videoId?.let { downloadProgress[it] = progress } }
+                song.videoId?.let { downloadProgress.remove(it) }
+                if (res.isSuccess) done++ else failed++
+                playlistDownloadState = PlaylistDownloadState(
+                    total = unique.size, done = done, failed = failed, skipped = skipped, running = true
+                )
+                delay(300)
+            }
+            playlistDownloadState = PlaylistDownloadState(
+                total = unique.size, done = done, failed = failed, skipped = skipped, running = false
+            )
+            statusMessage = "Playlist: $done downloaded, $failed failed, $skipped already offline"
+        }
+    }
+
+    fun cancelPlaylistDownload() {
+        playlistDownloadJob?.cancel()
+        playlistDownloadJob = null
+        playlistDownloadState = playlistDownloadState?.copy(running = false)
+    }
+
     fun removeOfflineDownload(videoId: String) {
         viewModelScope.launch {
             repository.removeOfflineDownload(videoId)
@@ -891,3 +981,7 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
         playerManager.release()
     }
 }
+
+/** Bulk playlist download bounds: 20 pages of ~50 tracks, hard stop at 500 tracks. */
+private const val MAX_PLAYLIST_TRACKS = 500
+private const val MAX_PLAYLIST_PAGES = 20

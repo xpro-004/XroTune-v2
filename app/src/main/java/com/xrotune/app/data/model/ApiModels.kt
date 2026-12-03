@@ -232,6 +232,35 @@ data class MusicTrackListResponse(
 )
 
 @JsonClass(generateAdapter = true)
+data class PlaylistVideo(
+    val kind: String? = null,
+    val index: Int? = null,
+    val videoId: String? = null,
+    val title: String? = null,
+    val channel: String? = null,
+    val lengthText: String? = null,
+    val lengthSeconds: Int? = null,
+    val thumbnail: String? = null
+)
+
+/**
+ * Response of GET /api/playlist. This is the endpoint that understands every `list=` id,
+ * including the RD... mixes the YouTube Music endpoints answer with a 404.
+ */
+@JsonClass(generateAdapter = true)
+data class RemotePlaylistResponse(
+    val ok: Boolean = false,
+    val error: String? = null,
+    val kind: String? = null,
+    val playlistId: String? = null,
+    val seedVideoId: String? = null,
+    val title: String? = null,
+    val count: Int? = null,
+    val continuation: String? = null,
+    val items: List<PlaylistVideo>? = null
+)
+
+@JsonClass(generateAdapter = true)
 data class MusicSongMeta(
     val videoId: String? = null,
     val title: String? = null,

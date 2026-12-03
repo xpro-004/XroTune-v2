@@ -14,6 +14,7 @@ import com.xrotune.app.data.local.SongEntity
 import com.xrotune.app.data.model.ApiDocResponse
 import com.xrotune.app.data.model.FormatItem
 import com.xrotune.app.data.model.HealthResponse
+import com.xrotune.app.data.model.MusicCollectionHeader
 import com.xrotune.app.data.model.InfoResponse
 import com.xrotune.app.data.model.MusicArtistResponse
 import com.xrotune.app.data.model.MusicItem
@@ -274,6 +275,47 @@ class MusicRepository(private val context: Context, private val musicDao: MusicD
         }
     }
 
+    /**
+     * Resolves a playlist id through /api/playlist. Used as the fallback for ids the
+     * YouTube Music endpoints reject, notably the RD... radio mixes behind "playlist"
+     * links that carry no v= parameter.
+     */
+    suspend fun getRemotePlaylist(
+        playlistId: String,
+        continuation: String? = null
+    ): Result<MusicTrackListResponse> = withContext(Dispatchers.IO) {
+        try {
+            val resp = apiService.getPlaylist(playlistId, continuation)
+            if (!resp.ok) {
+                return@withContext Result.failure(Exception(resp.error ?: "Unable to load playlist"))
+            }
+            val items = resp.items.orEmpty().mapNotNull { item ->
+                val videoId = item.videoId?.trim()?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                MusicItem(
+                    kind = "song",
+                    title = item.title,
+                    subtitle = item.channel,
+                    videoId = videoId,
+                    duration = item.lengthText,
+                    durationSeconds = item.lengthSeconds,
+                    thumbnail = item.thumbnail
+                )
+            }
+            Result.success(
+                MusicTrackListResponse(
+                    ok = true,
+                    header = resp.title?.let {
+                        MusicCollectionHeader(title = it, subtitle = "${resp.count ?: items.size} tracks")
+                    },
+                    items = items,
+                    continuation = resp.continuation
+                )
+            )
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
     suspend fun getMusicRadio(
         videoId: String,
         continuation: String? = null
@@ -382,8 +424,12 @@ class MusicRepository(private val context: Context, private val musicDao: MusicD
 
         val parsed = runCatching { Uri.parse(streamUrl) }.getOrNull() ?: return false
         if (parsed.scheme.equals("file", ignoreCase = true)) {
-            val fileName = parsed.path?.let { File(it).nameWithoutExtension }
-            if (fileName != cleanExpected) {
+            val fileName = parsed.path?.let { File(it).nameWithoutExtension }.orEmpty()
+            // Downloads are "Artist - Title [VIDEO_ID].m4a"; before 1.0.16 they were "<VIDEO_ID>.m4a".
+            val matchesId = fileName == cleanExpected ||
+                fileName.endsWith("[$cleanExpected]") ||
+                fileName.contains("[$cleanExpected]")
+            if (!matchesId) {
                 AppLogger.error("Verify", "Offline file mismatch", "expected=$cleanExpected actual=$fileName")
                 return false
             }

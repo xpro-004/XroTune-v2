@@ -51,3 +51,15 @@ Keep it small:
 - Release runs R8 with `isShrinkResources`; `app/proguard-rules.pro` holds the Moshi,
   Retrofit, Room and media3 keeps. Re-run `assembleRelease` after adding any
   reflection-based library and check `app/build/outputs/mapping/release/` for warnings.
+
+## Working agreement (set by the owner)
+
+The owner drives. Do **exactly** what is asked, nothing more.
+
+- **Never build, compile, run tests, sign, bump the version, commit, push or publish a
+  release unless the owner explicitly asks for that step.** Reading code, probing the API
+  with curl and explaining are fine; anything that produces or ships an artifact is not.
+- If a task looks like it needs several steps, state the plan and the open questions
+  **first**, wait for a go-ahead, then do only the agreed part.
+- Do not "helpfully" fix adjacent problems. Report them and stop.
+- Report findings with evidence (status codes, file:line), not opinions.

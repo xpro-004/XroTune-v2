@@ -1,7 +1,9 @@
 package com.xrotune.app
 
 import android.Manifest
+import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -20,6 +22,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import com.xrotune.app.ui.util.DisplayScaler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -76,6 +79,22 @@ import com.xrotune.app.ui.viewmodel.MusicViewModel
 import com.xrotune.app.ui.components.XroIcons
 
 class MainActivity : ComponentActivity() {
+
+    /** Gives every phone the same 411 dp canvas, so nothing is clipped or stretched. */
+    override fun attachBaseContext(newBase: Context) {
+        val cfg = newBase.resources.configuration
+        val dpi = DisplayScaler.targetDensityDpi(
+            widthPx = newBase.resources.displayMetrics.widthPixels,
+            smallestWidthDp = cfg.smallestScreenWidthDp
+        )
+        if (dpi == null || dpi == cfg.densityDpi) {
+            super.attachBaseContext(newBase)
+            return
+        }
+        super.attachBaseContext(
+            newBase.createConfigurationContext(Configuration(cfg).apply { densityDpi = dpi })
+        )
+    }
 
     private var openPlayerFromIntent by mutableStateOf(false)
     private lateinit var splashView: SplashView

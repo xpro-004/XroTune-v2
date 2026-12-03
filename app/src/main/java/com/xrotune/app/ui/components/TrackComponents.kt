@@ -62,7 +62,7 @@ fun SongRowCard(
             Box(
                 modifier = Modifier
                     .width(76.dp)
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
                     .clip(RoundedCornerShape(16.dp))
                     .background(MaterialTheme.colorScheme.background),
                 contentAlignment = Alignment.Center
